@@ -23,7 +23,10 @@ const call = (method: string, path: string, body?: unknown) =>
 
 describe("local api", () => {
   test("the infra snapshot needs no server", async () => {
-    const infra = (await (await call("GET", "/api/infra")).json()) as { workspace: string; server: { configured: boolean } };
+    const res = await call("GET", "/api/infra");
+    const infra = (await res.json()) as { workspace: string; server: { configured: boolean }; error?: string };
+    // A failed route returns { error }, so the message shows why it failed.
+    assert.equal(res.status, 200, infra.error);
     assert.equal(infra.workspace, workspace);
     assert.equal(infra.server.configured, false);
   });
