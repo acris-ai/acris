@@ -1,0 +1,37 @@
+{
+  "name": "acris",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "bun run --filter '@acrisai/agent' build && bun run --filter '@acrisai/gateway' build && bun run --filter '@acrisai/cli' build && bun run --filter '@acrisai/server' build",
+    "typecheck": "bun run --filter '*' typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "bun test --conditions=acris-source packages apps/desktop/test",
+    "test:node": "node --conditions=acris-source --test 'packages/*/test/*.test.ts' 'apps/desktop/test/*.test.ts'",
+    "acris": "node --conditions=acris-source packages/cli/src/main.ts",
+    "desktop": "bun run --cwd apps/desktop dev",
+    "gateway": "node --conditions=acris-source packages/gateway/src/main.ts",
+    "server": "node --conditions=acris-source packages/server/src/main.ts",
+    "changeset": "changeset",
+    "version-packages": "changeset version && bun install",
+    "release": "bun run build && changeset publish"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.1.0",
+    "@types/node": "^24.19.2",
+    "prettier": "^3.10.1",
+    "typescript": "^7.0.2"
+  },
+  "trustedDependencies": [
+    "electron",
+    "esbuild"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "name": "@acrisai/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The optional Acris server: a team deploys one to keep the traces that agents send. Agents, the CLI, the gateway and the desktop app run without it.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/acris-ai/acris.git",
+    "directory": "packages/server"
+  },
+  "homepage": "https://github.com/acris-ai/acris/tree/main/packages/server#readme",
+  "bugs": {
+    "url": "https://github.com/acris-ai/acris/issues"
+  },
+  "keywords": [
+    "ai",
+    "agents",
+    "ai-sdk",
+    "mcp",
+    "acris"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "acris-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./main": {
+      "acris-source": "./src/main.ts",
+      "default": "./dist/main.js"
+    }
+  },
+  "bin": {
+    "acris-server": "./dist/main.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepublishOnly": "tsc -p tsconfig.build.json",
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.6",
+    "commander": "^15.1.0",
+    "hono": "^4.13.17"
+  }
+}

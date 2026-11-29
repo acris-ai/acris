@@ -1,0 +1,65 @@
+{
+  "name": "@acrisai/agent",
+  "version": "0.1.0",
+  "description": "Serve an AI SDK agent and its tools over the Acris agent contract.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/acris-ai/acris.git",
+    "directory": "packages/agent"
+  },
+  "homepage": "https://github.com/acris-ai/acris/tree/main/packages/agent#readme",
+  "bugs": {
+    "url": "https://github.com/acris-ai/acris/issues"
+  },
+  "keywords": [
+    "ai",
+    "agents",
+    "ai-sdk",
+    "mcp",
+    "acris"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepublishOnly": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p ."
+  },
+  "peerDependencies": {
+    "ai": "^7.0.0",
+    "zod": "^4.0.0"
+  },
+  "dependencies": {
+    "@ai-sdk/mcp": "^2.0.96",
+    "@ai-sdk/otel": "^1.0.184",
+    "@hono/node-server": "^2.1.6",
+    "@hono/otel": "^1.3.0",
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/context-async-hooks": "^3.1.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.301.0",
+    "@opentelemetry/resources": "^3.1.0",
+    "@opentelemetry/sdk-trace": "^3.1.0",
+    "@types/node": "^24.19.2",
+    "hono": "^4.13.17"
+  },
+  "devDependencies": {
+    "ai": "^7.0.184",
+    "zod": "^4.6.7"
+  }
+}

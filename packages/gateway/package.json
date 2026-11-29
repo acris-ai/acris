@@ -1,0 +1,59 @@
+{
+  "name": "@acrisai/gateway",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Acris MCP gateway: one config file that decides which agent may call which MCP tool, with approvals and an audit log.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/acris-ai/acris.git",
+    "directory": "packages/gateway"
+  },
+  "homepage": "https://github.com/acris-ai/acris/tree/main/packages/gateway#readme",
+  "bugs": {
+    "url": "https://github.com/acris-ai/acris/issues"
+  },
+  "keywords": [
+    "ai",
+    "agents",
+    "mcp",
+    "gateway",
+    "acris"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "acris-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "acris-gateway": "./dist/main.js"
+  },
+  "files": [
+    "dist",
+    "templates"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepublishOnly": "tsc -p tsconfig.build.json",
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.6",
+    "commander": "^15.1.0",
+    "hono": "^4.13.17",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@ai-sdk/mcp": "^2.0.96"
+  }
+}

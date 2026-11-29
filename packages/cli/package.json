@@ -1,0 +1,57 @@
+{
+  "name": "@acrisai/cli",
+  "version": "0.1.0",
+  "description": "The acris command: create, build, run, version and deploy AI SDK agents. It needs Docker, not a server.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/acris-ai/acris.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/acris-ai/acris/tree/main/packages/cli#readme",
+  "bugs": {
+    "url": "https://github.com/acris-ai/acris/issues"
+  },
+  "keywords": [
+    "ai",
+    "agents",
+    "ai-sdk",
+    "mcp",
+    "acris"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "acris-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "acris": "./dist/main.js"
+  },
+  "files": [
+    "dist",
+    "templates"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepublishOnly": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@acrisai/agent": "0.1.0",
+    "commander": "^15.1.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "ai": "^7.0.184",
+    "zod": "^4.6.7"
+  }
+}

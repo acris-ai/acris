@@ -1,0 +1,12 @@
+Acris Enterprise License
+
+Copyright (c) 2026 Siraj Hasanov. All rights reserved.
+
+The code in this ee/ directory is not open source. It is source-available under the following terms.
+
+1. You may read, copy and modify this code for development and testing.
+2. You may not use this code in production, or offer it to third parties, without a valid
+   Acris Enterprise subscription.
+3. All code outside the ee/ directory is licensed under the Apache License 2.0 (see /LICENSE).
+
+This placeholder will be replaced by the final commercial license before any ee/ code ships.

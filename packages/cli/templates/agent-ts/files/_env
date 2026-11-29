@@ -1,0 +1,4 @@
+# Passed to the container by `acris dev` and `acris start`. Never baked into the image.
+{{envKey}}=
+# Optional: require `Authorization: Bearer <key>` on every /v1 route.
+ACRIS_API_KEY=

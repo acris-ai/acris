@@ -1,0 +1,8 @@
+# The demo design is kept exactly as written.
+apps/desktop/src/renderer/src/features/command-center.tsx
+# Templates hold {{placeholders}}, so they are not valid JSON or TypeScript until filled in.
+packages/cli/templates/
+*.md
+bun.lock
+dist/
+out/

@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 720" width="1300" height="720" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+    <marker id="purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker>
+    <marker id="orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/></marker>
+    <marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker>
+    <style>
+      .machine { fill: none; stroke: #0f172a; stroke-width: 1.5; }
+      .zone { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.5; }
+      .optional { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.5; stroke-dasharray: 7 5; }
+      .box { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.2; }
+      .zt { font-size: 15px; font-weight: 700; fill: #0f172a; }
+      .zs { font-size: 12px; fill: #64748b; }
+      .bt { font-size: 13px; font-weight: 600; fill: #0f172a; }
+      .bs { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; fill: #475569; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; fill: #334155; }
+      .lbl { font-size: 12px; fill: #334155; }
+      .num { font-size: 12px; font-weight: 700; fill: #ffffff; text-anchor: middle; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1300" height="720" fill="#ffffff"/>
+  <text x="40" y="40" font-size="20" font-weight="700" fill="#0f172a">Acris on one engineer's machine</text>
+  <text x="40" y="62" class="zs">Letters a and b follow acris start. Numbers 1 to 4 follow one chat message that makes one MCP tool call. A dashed border marks an optional part.</text>
+
+  <!-- This engineer's machine: the top row and the workspace folder -->
+  <path class="machine" d="M12,84 H784 V616 H12 Z"/>
+  <text x="28" y="106" class="zt">This engineer's machine</text>
+  <text x="212" y="106" class="zs">Each engineer runs their own CLI, desktop app and agents.</text>
+
+  <!-- Clients -->
+  <rect class="zone" x="40" y="120" width="240" height="330" rx="12"/>
+  <text x="56" y="144" class="zt">Clients</text>
+
+  <rect class="box" x="56" y="158" width="208" height="90" rx="10"/>
+  <text x="70" y="181" class="bt">acris CLI</text>
+  <text x="70" y="201" class="bs">Creates, builds, runs, versions</text>
+  <text x="70" y="218" class="bs">and rolls back agents with</text>
+  <text x="70" y="235" class="bs">the docker CLI.</text>
+
+  <rect class="box" x="56" y="260" width="208" height="96" rx="10"/>
+  <text x="70" y="283" class="bt">Desktop app</text>
+  <text x="70" y="303" class="bs">Runs the CLI's code in its main</text>
+  <text x="70" y="320" class="bs">process. Needs no server and</text>
+  <text x="70" y="337" class="bs">opens no port.</text>
+
+  <rect class="box" x="56" y="368" width="208" height="66" rx="10"/>
+  <text x="70" y="390" class="bt">Claude Code</text>
+  <text x="70" y="409" class="bs">Runs the CLI with the skill in</text>
+  <text x="70" y="426" class="mono">skills/acris</text>
+
+  <!-- Docker -->
+  <rect class="zone" x="320" y="120" width="440" height="330" rx="12"/>
+  <text x="336" y="144" class="zt">Docker</text>
+  <text x="396" y="144" class="zs">local Docker now; Kubernetes, Cloud Run or ECS later</text>
+
+  <rect class="box" x="340" y="158" width="400" height="276" rx="10"/>
+  <text x="356" y="180" class="bt">Agent container   <tspan class="mono">acris-support</tspan></text>
+  <text x="356" y="197" class="bs">A standalone image. It needs no other Acris part to run.</text>
+
+  <rect class="box" x="356" y="208" width="368" height="56" rx="8"/>
+  <text x="368" y="229" class="bt">@acrisai/agent · HTTP server on :8080</text>
+  <text x="368" y="250" class="mono">/health  /v1/agent  /v1/chat  /v1/tools</text>
+
+  <rect class="box" x="356" y="272" width="368" height="52" rx="8"/>
+  <text x="368" y="293" class="bt">agent.ts · <tspan class="mono">new AcrisAgent()</tspan></text>
+  <text x="368" y="312" class="bs">An AI SDK ToolLoopAgent plus name, model and MCP servers</text>
+
+  <rect class="box" x="356" y="334" width="368" height="88" rx="8"/>
+  <text x="368" y="354" class="bt">Env vars</text>
+  <text x="368" y="374" class="mono">ANTHROPIC_API_KEY</text>
+  <text x="368" y="392" class="mono">GITHUB_TOKEN <tspan class="bs">and other MCP server keys</tspan></text>
+  <text x="368" y="410" class="mono">OTEL_EXPORTER_OTLP_* <tspan class="bs">only with a team server</tspan></text>
+
+  <!-- Workspace folder -->
+  <rect class="zone" x="40" y="490" width="720" height="110" rx="12"/>
+  <text x="56" y="514" class="zt">Workspace folder</text>
+  <text x="192" y="514" class="mono">~/agents</text>
+  <text x="270" y="514" class="zs">in git, except .env and .acris/</text>
+
+  <rect class="box" x="56" y="530" width="216" height="50" rx="8"/>
+  <text x="68" y="549" class="mono">.acris/acris.db</text>
+  <text x="68" y="567" class="bs">versions, deployments, ports</text>
+  <rect class="box" x="292" y="530" width="216" height="50" rx="8"/>
+  <text x="304" y="549" class="mono">acris.yaml</text>
+  <text x="304" y="567" class="bs">database path, team server URL</text>
+  <rect class="box" x="528" y="530" width="216" height="50" rx="8"/>
+  <text x="540" y="549" class="mono">support/</text>
+  <text x="540" y="567" class="bs">agent.ts, package.json, .env</text>
+
+  <!-- Outside this machine -->
+  <rect class="zone" x="800" y="120" width="460" height="400" rx="12"/>
+  <text x="816" y="144" class="zt">Outside this machine</text>
+
+  <rect class="box" x="816" y="158" width="428" height="80" rx="8"/>
+  <text x="830" y="181" class="bt">Model provider</text>
+  <text x="830" y="201" class="bs">Anthropic, OpenAI. The key is in the agent's .env.</text>
+
+  <rect class="box" x="816" y="254" width="428" height="80" rx="8"/>
+  <text x="830" y="277" class="bt">MCP servers</text>
+  <text x="830" y="297" class="bs">Listed in agent.ts. The agent calls them directly over</text>
+  <text x="830" y="314" class="bs">HTTP or SSE, with the keys in its .env.</text>
+
+  <rect class="optional" x="816" y="350" width="428" height="150" rx="8"/>
+  <text x="830" y="372" class="bt">Acris server</text>
+  <text x="922" y="372" class="zs">one per team · optional</text>
+  <text x="830" y="394" class="bs">Keeps the traces that every engineer's agents send.</text>
+  <text x="830" y="411" class="bs">acris traces and the desktop app read them.</text>
+  <text x="830" y="434" class="mono">POST /v1/traces   GET /api/traces</text>
+  <text x="830" y="457" class="bs">URL in acris.yaml. Token in ACRIS_SERVER_TOKEN or</text>
+  <text x="830" y="474" class="bs">the app's settings. Without it, agents send no traces.</text>
+
+  <!-- a: build and run, from the CLI and the desktop app -->
+  <path d="M264,190 L337,190" stroke="#ea580c" stroke-width="2" fill="none" marker-end="url(#orange)"/>
+  <circle cx="301" cy="190" r="10" fill="#ea580c"/><text x="301" y="194" class="num">a</text>
+  <path d="M264,290 L337,290" stroke="#ea580c" stroke-width="2" fill="none" marker-end="url(#orange)"/>
+  <circle cx="301" cy="290" r="10" fill="#ea580c"/><text x="301" y="294" class="num">a</text>
+
+  <!-- b: versions and deployments -->
+  <path d="M56,240 L26,240 L26,555 L53,555" stroke="#ea580c" stroke-width="2" fill="none" marker-end="url(#orange)"/>
+  <path d="M56,340 L26,340" stroke="#ea580c" stroke-width="2" fill="none"/>
+  <circle cx="26" cy="470" r="10" fill="#ea580c"/><text x="26" y="474" class="num">b</text>
+
+  <!-- 1: chat, from the CLI and the desktop app -->
+  <path d="M264,226 L337,226" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#blue)"/>
+  <circle cx="301" cy="226" r="10" fill="#2563eb"/><text x="301" y="230" class="num">1</text>
+  <path d="M264,326 L337,326" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#blue)"/>
+  <circle cx="301" cy="326" r="10" fill="#2563eb"/><text x="301" y="330" class="num">1</text>
+
+  <!-- 2: model call -->
+  <path d="M724,280 L760,280 L760,198 L813,198" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#blue)"/>
+  <circle cx="760" cy="236" r="10" fill="#2563eb"/><text x="760" y="240" class="num">2</text>
+
+  <!-- 3: MCP call, straight to the server -->
+  <path d="M724,302 L813,302" stroke="#7c3aed" stroke-width="2" fill="none" marker-end="url(#purple)"/>
+  <circle cx="786" cy="302" r="10" fill="#7c3aed"/><text x="786" y="306" class="num">3</text>
+
+  <!-- 4: traces, only when acris.yaml names a server -->
+  <path d="M724,410 L813,410" stroke="#16a34a" stroke-width="2" stroke-dasharray="6 4" fill="none" marker-end="url(#green)"/>
+  <circle cx="772" cy="410" r="10" fill="#16a34a"/><text x="772" y="414" class="num">4</text>
+
+  <!-- Legend -->
+  <line x1="40" y1="660" x2="80" y2="660" stroke="#2563eb" stroke-width="2"/>
+  <text x="88" y="664" class="lbl">Chat request (1) and model call (2)</text>
+  <line x1="340" y1="660" x2="380" y2="660" stroke="#7c3aed" stroke-width="2"/>
+  <text x="388" y="664" class="lbl">MCP tool call (3)</text>
+  <line x1="640" y1="660" x2="680" y2="660" stroke="#ea580c" stroke-width="2"/>
+  <text x="688" y="664" class="lbl">Build, run and record a version (a, b)</text>
+  <line x1="960" y1="660" x2="1000" y2="660" stroke="#16a34a" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="1008" y="664" class="lbl">Traces (4), only with a team server</text>
+  <text x="40" y="692" class="lbl">The CLI and the desktop app run the same code, so either one does a, b and 1. The team shares the workspace through git and the Acris server.</text>
+</svg>

@@ -1,0 +1,37 @@
+# Acris MCP gateway config. Agents reach MCP servers only through the gateway.
+# The gateway reads agents, servers and rules on every request, so a change applies at once.
+# Restart the gateway after you change host, port or database.
+
+host: 127.0.0.1
+port: 4200
+
+# Where the audit log and the waiting approvals are kept. A relative path starts at this file's folder.
+database:
+  driver: sqlite
+  path: .acris/gateway.db
+
+# The token for the audit and approval API. Only its SHA-256 hash is stored here.
+# `acris-gateway token` prints a token and its hash. Admin requests send the token as a bearer token.
+admin:
+  token_sha256: ""
+
+# The agents that may call the gateway, each with the SHA-256 hash of its token.
+# `acris-gateway token` prints a token and its hash. The agent gets the token as ACRIS_GATEWAY_TOKEN.
+agents: {}
+
+# MCP servers by name. An agent reaches each one at <gateway URL>/mcp/<name>.
+# ${VAR} in a header is read from the environment or from the .env file next to this file,
+# so agents never see the key.
+servers: {}
+#   tickets:
+#     url: http://127.0.0.1:4300/mcp
+#     headers:
+#       Authorization: Bearer ${TICKETS_API_KEY}
+
+# Which agent may call which tool. A call that no rule matches is denied.
+# A deny rule wins over an approve rule, and an approve rule wins over an allow rule.
+# agent, user, server and tools are patterns where * matches any text.
+rules: []
+#   - { agent: support, server: tickets, tools: ["get_*"], effect: allow }
+#   - { agent: support, user: "*@example.com", server: tickets, tools: [close_ticket], effect: allow }
+#   - { agent: "*", server: tickets, tools: [refund_ticket], effect: approve }

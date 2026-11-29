@@ -1,0 +1,16 @@
+{
+  "name": "{{name}}",
+  "version": "0.1.0",
+  "description": "{{description}}",
+  "private": true,
+  "type": "module",
+  "acris": {
+    "env": ["{{envKey}}"]
+  },
+  "dependencies": {
+    "@acrisai/agent": "{{agentPackageSpec}}",
+    "{{providerPackage}}": "{{providerVersion}}",
+    "ai": "^7.0.184",
+    "zod": "^4.6.7"
+  }
+}

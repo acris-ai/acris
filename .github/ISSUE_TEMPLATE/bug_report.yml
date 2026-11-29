@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in Acris does not work as documented.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. acris new support-bot
+        2. acris start support-bot
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The command's output or the agent's logs. Remove API keys and tokens first.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Acris version
+      description: The output of `acris -V`.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, Node or Bun version, and Docker Desktop, OrbStack or Docker Engine.
+    validations:
+      required: true
