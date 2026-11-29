@@ -65,7 +65,7 @@
     },
     "packages/agent": {
       "name": "@acrisai/agent",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@ai-sdk/mcp": "^2.0.96",
         "@ai-sdk/otel": "^1.0.184",
@@ -90,12 +90,12 @@
     },
     "packages/cli": {
       "name": "@acrisai/cli",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "bin": {
-        "acris": "./dist/main.js",
+        "acris": "dist/main.js",
       },
       "dependencies": {
-        "@acrisai/agent": "0.1.0",
+        "@acrisai/agent": "0.1.1",
         "commander": "^15.1.0",
         "yaml": "^2.9.1",
       },
@@ -108,7 +108,7 @@
       "name": "@acrisai/gateway",
       "version": "0.1.0",
       "bin": {
-        "acris-gateway": "./dist/main.js",
+        "acris-gateway": "dist/main.js",
       },
       "dependencies": {
         "@hono/node-server": "^2.1.6",
@@ -124,7 +124,7 @@
       "name": "@acrisai/server",
       "version": "0.1.0",
       "bin": {
-        "acris-server": "./dist/main.js",
+        "acris-server": "dist/main.js",
       },
       "dependencies": {
         "@hono/node-server": "^2.1.6",
