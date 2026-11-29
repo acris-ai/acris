@@ -29,7 +29,7 @@
     }
   },
   "bin": {
-    "acris-gateway": "./dist/main.js"
+    "acris-gateway": "dist/main.js"
   },
   "files": [
     "dist",

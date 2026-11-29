@@ -29,11 +29,11 @@
     },
     "./main": {
       "acris-source": "./src/main.ts",
-      "default": "./dist/main.js"
+      "default": "dist/main.js"
     }
   },
   "bin": {
-    "acris-server": "./dist/main.js"
+    "acris-server": "dist/main.js"
   },
   "files": [
     "dist"

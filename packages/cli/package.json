@@ -28,7 +28,7 @@
     }
   },
   "bin": {
-    "acris": "./dist/main.js"
+    "acris": "dist/main.js"
   },
   "files": [
     "dist",

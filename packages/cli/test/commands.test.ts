@@ -34,6 +34,13 @@ describe("--json", () => {
     assert.deepEqual(json.agents, []);
   });
 
+  test("a --workspace folder that does not exist is an error", () => {
+    const missing = join(folder, "missing");
+    const { code, json } = acris("status", "--workspace", missing);
+    assert.equal(code, 1);
+    assert.equal(json.error, `The workspace folder ${missing} does not exist.`);
+  });
+
   test("an unknown agent is an error, not a prompt", () => {
     const { code, json } = acris("versions", "nope", "--workspace", folder);
     assert.equal(code, 1);

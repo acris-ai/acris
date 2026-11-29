@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The acris command. Each command parses its arguments, calls AgentService or an HTTP API, and prints the result.
 import { Command, InvalidArgumentError, Option } from "commander";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { isAgentDir, readAgentConfig } from "./agent-config.ts";
 import type { AgentService } from "./agents.ts";
@@ -23,8 +23,12 @@ let foundWorkspace: string | undefined;
 
 /** The workspace for commands that work on existing agents. */
 function workspace(): string {
-  if (foundWorkspace) return foundWorkspace;
-  throw new CliError("No Acris workspace here. Run this inside a folder with acris.yaml, or create an agent with: acris new <name>");
+  if (!foundWorkspace) {
+    throw new CliError("No Acris workspace here. Run this inside a folder with acris.yaml, or create an agent with: acris new <name>");
+  }
+  // --workspace and ACRIS_WORKSPACE can name a folder that does not exist.
+  if (!existsSync(foundWorkspace)) throw new CliError(`The workspace folder ${foundWorkspace} does not exist.`);
+  return foundWorkspace;
 }
 
 let service: AgentService | undefined;
@@ -118,7 +122,10 @@ program
   .option("--model <id>", "The model id")
   .action(async (name: string, opts: { description?: string; provider?: "anthropic" | "openai"; model?: string }) => {
     // Like `cargo new`, a new agent goes in the current folder unless that folder is inside a workspace.
-    service = openWorkspace(foundWorkspace ?? process.cwd());
+    // A --workspace folder that does not exist yet is created.
+    const dir = foundWorkspace ?? process.cwd();
+    mkdirSync(dir, { recursive: true });
+    service = openWorkspace(dir);
     const agent = await service.create({ name, description: opts.description, provider: opts.provider, model: opts.model }, progress);
     out(agent, () =>
       [
