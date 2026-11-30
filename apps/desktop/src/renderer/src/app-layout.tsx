@@ -54,7 +54,8 @@ function AppSidebar({ workspace }: { workspace: string }) {
           {NAV.map(({ to, label, icon: Icon }) => (
             <SidebarMenuItem key={to} className="no-drag">
               <SidebarMenuButton asChild isActive={Boolean(matchRoute({ to }))}>
-                <Link to={to}>
+                {/* A click does not focus the link. A focused link shows its ring after any later keypress. */}
+                <Link to={to} onMouseDown={(e) => e.preventDefault()}>
                   <Icon />
                   {label}
                 </Link>

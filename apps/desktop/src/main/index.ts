@@ -6,6 +6,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import icon from "../../resources/icon.png?asset";
 import { createLocalApi } from "./local-api";
 import { readSettings, useServerToken, writeSettings } from "./settings";
 
@@ -48,6 +49,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 560,
     show: false,
+    icon,
     titleBarStyle: isMac ? "hidden" : undefined,
     frame: isMac ? undefined : false,
     transparent: isMac,
@@ -127,12 +129,16 @@ function registerIpc() {
 }
 
 app.whenReady().then(async () => {
+  // macOS takes the Dock icon from the app bundle, so an unpackaged app shows Electron's icon without this.
+  app.dock?.setIcon(icon);
   registerIpc();
   serveLocalApi();
   const { workspace, serverToken } = readSettings();
   // A token in the environment wins, as it does for the acris command.
   if (!process.env.ACRIS_SERVER_TOKEN) useServerToken(serverToken);
-  if (workspace) await openFolder(workspace);
+  // A deleted workspace is forgotten, so the window starts with the folder picker.
+  if (workspace && !existsSync(workspace)) writeSettings({ ...readSettings(), workspace: undefined });
+  else if (workspace) await openFolder(workspace);
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
