@@ -5,6 +5,7 @@
   "fixed": [["@acrisai/*"]],
   "linked": [],
   "access": "public",
+  "stagedPublishing": true,
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
   "ignore": [],

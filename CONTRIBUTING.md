@@ -75,8 +75,15 @@ bun changeset
 Pick the bump and write one line for the changelog. A change that only touches tests, docs or the desktop
 app needs no changeset.
 
-When changesets reach `main`, the release workflow opens a "Version packages" pull request. Merging it
-publishes the new version to npm with provenance.
+A commit without a changeset releases nothing. A release takes three steps:
+
+1. When changesets reach `main`, the release workflow opens a "Version packages" pull request. It collects
+   every changeset since the last release, so a maintainer merges it only when a release is wanted.
+2. Merging it makes the workflow stage the new version on npm. A staged version is not installable yet.
+3. A maintainer approves the staged version on npmjs.com with their 2FA. npm then publishes it with
+   provenance.
+
+The workflow publishes through npm trusted publishing, so the repository holds no npm token.
 
 ## License
 
