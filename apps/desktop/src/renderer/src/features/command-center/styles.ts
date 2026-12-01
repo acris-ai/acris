@@ -116,9 +116,7 @@ export const CSS = `
 .cc-side { position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%); white-space: nowrap; font-size: 11.5px; line-height: 16px; color: var(--cc-label); pointer-events: none; }
 .cc-side div + div { font-size: 11px; color: var(--cc-quiet); }
 .cc-agent { border-radius: 16px; }
-/* A stopped agent or a service that is not set up fades back. A running agent keeps a ring around its dot. */
-.cc-card[data-state="idle"] { border-style: dashed; background: transparent; box-shadow: none; }
-.cc-card[data-state="idle"] > * { opacity: .55; }
+/* A running agent keeps a ring around its dot. */
 .cc-agent[data-state="running"] .cc-glow-dot { box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 25%, transparent); }
 .cc-service { border-radius: 8px; }
 .cc-capsule { border-radius: 999px; }

@@ -63,7 +63,7 @@ function AgentNode({ part: p, selected }: CardProps) {
   const a = p.agent!;
   const alert = isAlert(p.tone);
   const model = a.manifest?.model.id ?? PROVIDERS[providerOf(a) ?? ""]?.name ?? "Model unknown until the first run";
-  const state = a.status === "running" ? "running" : a.status === "stopped" || a.status === "unknown" ? "idle" : undefined;
+  const state = a.status === "running" ? "running" : undefined;
   return (
     <div className="cc-card cc-agent flex flex-col p-3.5" data-selected={selected} data-state={state}>
       <div className="flex items-center gap-2.5">
@@ -99,9 +99,8 @@ function ServiceNode({ part: p, data, selected }: CardProps & { data: Live }) {
     main = "Not set up";
     sub = "Agents send no traces";
   }
-  const idle = s.configured ? undefined : "idle";
   return (
-    <div className="cc-card cc-service flex flex-col p-3.5" data-selected={selected} data-state={idle}>
+    <div className="cc-card cc-service flex flex-col p-3.5" data-selected={selected}>
       <div className="flex items-center gap-2">
         <span className="cc-ico">
           <Icon icon={p.icon} size={13} />
