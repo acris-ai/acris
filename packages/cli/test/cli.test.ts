@@ -10,7 +10,7 @@ import {
   ConflictError,
   contentHash,
   inspectInfra,
-  openWorkspace,
+  openHome,
   readAgentConfig,
   readConfig,
   serverConnection,
@@ -19,12 +19,18 @@ import {
   traceEnv,
   type LocalAgent,
 } from "../src/index.ts";
+import { isPortFree } from "../src/ports.ts";
 
+// ACRIS_HOME keeps the tests away from the user's own ~/.acris.
+const home = mkdtempSync(join(tmpdir(), "acris-home-"));
+process.env.ACRIS_HOME = home;
+// The folder the tests create agents in.
 const workspace = mkdtempSync(join(tmpdir(), "acris-test-"));
-const svc = openWorkspace(workspace);
+const svc = openHome();
 after(async () => {
   await svc.store.close();
   rmSync(workspace, { recursive: true, force: true });
+  rmSync(home, { recursive: true, force: true });
 });
 
 describe("versions and rollback", () => {
@@ -37,6 +43,7 @@ describe("versions and rollback", () => {
   test("rollback picks the previous deployed version", async () => {
     mkdirSync(join(workspace, "rb"));
     writeFileSync(join(workspace, "rb/package.json"), JSON.stringify({ name: "rb", acris: {} }));
+    await svc.add(join(workspace, "rb"));
     for (const v of ["0.1.0-aaa", "0.1.1-bbb"]) {
       await svc.store.addVersion({
         agent: "rb",
@@ -63,14 +70,14 @@ describe("versions and rollback", () => {
 
 describe("scaffold", () => {
   test("creates an agent from the template", { timeout: 60_000 }, async () => {
-    await svc.create({ name: "hello", description: "Says hello.", provider: "anthropic" });
+    await svc.create({ name: "hello", description: "Says hello.", provider: "anthropic", parent: workspace });
 
     const dir = join(workspace, "hello");
     const files = readdirSync(dir).sort();
     // The lockfile is bun.lock or package-lock.json, depending on which package manager is installed.
     assert.deepEqual(
       files.filter((f) => !/lock/.test(f)),
-      [".env", "agent.ts", "node_modules", "package.json", "tsconfig.json"],
+      [".env", ".gitignore", "agent.ts", "node_modules", "package.json", "tsconfig.json"],
     );
     assert.ok(files.includes("bun.lock") || files.includes("package-lock.json"));
     const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
@@ -81,8 +88,9 @@ describe("scaffold", () => {
     const agentTs = readFileSync(join(dir, "agent.ts"), "utf8");
     assert.ok(agentTs.includes('anthropic("claude-sonnet-5-5")'));
     assert.ok(!agentTs.includes("{{"));
-    assert.ok(existsSync(join(workspace, "acris.yaml")));
-    assert.ok(existsSync(join(workspace, ".gitignore")));
+    assert.ok(existsSync(join(home, "acris.yaml")));
+    assert.ok(existsSync(join(home, "acris.db")));
+    assert.ok(!existsSync(join(workspace, "acris.yaml")));
     assert.ok(existsSync(join(dir, "tsconfig.json")));
     assert.ok(!existsSync(join(workspace, "tsconfig.json")));
     assert.ok(existsSync(join(workspace, ".acris/agent-package/acrisai-agent.tgz")));
@@ -108,7 +116,7 @@ describe("scaffold", () => {
   });
 
   test("refuses a duplicate name", async () => {
-    await assert.rejects(svc.create({ name: "hello" }), /already exists/);
+    await assert.rejects(svc.create({ name: "hello", parent: mkdtempSync(join(tmpdir(), "acris-other-")) }), /already exists/);
   });
 
   test("unknown agents are a not-found error", async () => {
@@ -134,13 +142,14 @@ describe("ports", () => {
     const agent = agentDir("porty");
     const first = await svc.port(agent);
     assert.equal(await svc.port(agent), first);
-    const blocker = await listen(first);
+    // A running agent on this computer may hold the port already. It then blocks the port just as well.
+    const blocker = (await isPortFree(first)) ? await listen(first) : undefined;
     try {
       const moved = await svc["freePort"](agent);
       assert.notEqual(moved, first);
       assert.equal(await svc.port(agent), moved);
     } finally {
-      await close(blocker);
+      if (blocker) await close(blocker);
     }
   });
 
@@ -169,13 +178,51 @@ describe("ports", () => {
 describe("status", () => {
   test("finds the agents, and no server", async () => {
     const infra = await inspectInfra(svc);
-    assert.equal(infra.workspace, svc.workspace);
+    assert.equal(infra.home, home);
     assert.deepEqual(
       infra.environments.map((e) => e.name),
       ["local"],
     );
     assert.ok(infra.agents.some((a) => a.name === "hello"));
     assert.equal(infra.server.configured, false);
+  });
+});
+
+describe("agent folders", () => {
+  const makeAgent = (parent: string, name: string) => {
+    mkdirSync(join(parent, name), { recursive: true });
+    writeFileSync(join(parent, name, "package.json"), JSON.stringify({ name, acris: {} }));
+  };
+
+  test("add takes one agent folder or a folder of agents, and skips known ones", async () => {
+    const repo = mkdtempSync(join(tmpdir(), "acris-repo-"));
+    makeAgent(repo, "repo-a");
+    makeAgent(repo, "repo-b");
+    assert.deepEqual(
+      (await svc.add(join(repo, "repo-a"))).map((a) => a.name),
+      ["repo-a"],
+    );
+    assert.deepEqual(
+      (await svc.add(repo)).map((a) => a.name),
+      ["repo-b"],
+    );
+    assert.deepEqual(await svc.add(repo), []);
+    rmSync(repo, { recursive: true });
+  });
+
+  test("a second folder with a known name is refused", async () => {
+    const other = mkdtempSync(join(tmpdir(), "acris-dup-"));
+    makeAgent(other, "hello");
+    await assert.rejects(svc.add(join(other, "hello")), /already exists/);
+    rmSync(other, { recursive: true });
+  });
+
+  test("remove forgets the folder and keeps its files", async () => {
+    makeAgent(workspace, "gone");
+    await svc.add(join(workspace, "gone"));
+    await svc.remove("gone");
+    assert.ok(!(await svc.list()).some((a) => a.name === "gone"));
+    assert.ok(existsSync(join(workspace, "gone/package.json")));
   });
 });
 
@@ -193,6 +240,15 @@ describe("server", () => {
     assert.deepEqual(serverConnection(workspace), { url: "http://127.0.0.1:4100", token: null });
     setServerUrl(workspace, null);
     assert.equal(readConfig(workspace).server, null);
+  });
+
+  test("a project's acris.yaml wins over the user's, and the user's is the fallback", () => {
+    setServerUrl(home, "http://user.example.com");
+    assert.equal(serverConnection(workspace)?.url, "http://user.example.com");
+    setServerUrl(workspace, "http://team.example.com");
+    assert.equal(serverConnection(join(workspace, "hello"))?.url, "http://team.example.com");
+    setServerUrl(workspace, null);
+    setServerUrl(home, null);
   });
 
   test("a local server is reached through host.docker.internal, with the token", () => {

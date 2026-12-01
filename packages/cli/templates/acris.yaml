@@ -1,12 +1,14 @@
-# Acris workspace config. The acris CLI creates this file when it first uses the workspace.
-# Commit it with the agents, so everyone on the team uses the same settings.
+# Acris config. There are two levels, like Claude Code's settings.
+# - ~/.acris/acris.yaml is yours. The CLI creates it on first use. Its database setting applies only here.
+# - An acris.yaml in a folder above your agents belongs to the project. Commit it, so the team shares its server.
+#   A project's server.url wins over yours for the agents below it.
 
-# Where the CLI and the desktop app keep agent versions, deployments and ports on this computer.
+# Where the CLI and the desktop app keep agents, versions, deployments and ports on this computer.
 database:
   # Only sqlite is supported today.
   driver: sqlite
-  # A relative path starts at the workspace folder.
-  path: .acris/acris.db
+  # A relative path starts at the folder of this file.
+  path: acris.db
 
 # The team's Acris server. It keeps the traces that agents send, so the whole team sees them.
 # Without it, agents build and run as usual and send no traces.

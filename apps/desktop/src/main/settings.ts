@@ -1,10 +1,14 @@
-// The app's own settings for this user: the last workspace and the server token.
-// They live outside the workspace, because the workspace's files are shared with the team.
+// The app's own settings for this user: the folder for new agents and the server token.
+// Agents, versions and acris.yaml live in ~/.acris, which the acris command shares. These are the app's only.
 import { app } from "electron";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-type Settings = { workspace?: string; serverToken?: string };
+type Settings = {
+  /** Where the New agent dialog creates agents. */
+  agentsFolder?: string;
+  serverToken?: string;
+};
 
 /**
  * userData is Electron's per-user folder for this app: ~/Library/Application Support/<app> on macOS,
@@ -12,7 +16,7 @@ type Settings = { workspace?: string; serverToken?: string };
  */
 const settingsPath = () => join(app.getPath("userData"), "settings.json");
 
-/** The saved settings. A missing or broken file reads as no settings, so the app starts with the folder picker. */
+/** The saved settings. A missing or broken file reads as no settings. */
 export function readSettings(): Settings {
   try {
     return JSON.parse(readFileSync(settingsPath(), "utf8")) as Settings;

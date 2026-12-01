@@ -21,9 +21,9 @@
 
   <rect x="0" y="0" width="1300" height="720" fill="#ffffff"/>
   <text x="40" y="40" font-size="20" font-weight="700" fill="#0f172a">Acris on one engineer's machine</text>
-  <text x="40" y="62" class="zs">Letters a and b follow acris start. Numbers 1 to 4 follow one chat message that makes one MCP tool call. A dashed border marks an optional part.</text>
+  <text x="40" y="62" class="zs">Letters a and b follow acris agent start. Numbers 1 to 4 follow one chat message that makes one MCP tool call. A dashed border marks an optional part.</text>
 
-  <!-- This engineer's machine: the top row and the workspace folder -->
+  <!-- This engineer's machine: the top row, the Acris home and an agent folder -->
   <path class="machine" d="M12,84 H784 V616 H12 Z"/>
   <text x="28" y="106" class="zt">This engineer's machine</text>
   <text x="212" y="106" class="zs">Each engineer runs their own CLI, desktop app and agents.</text>
@@ -72,20 +72,20 @@
   <text x="368" y="392" class="mono">GITHUB_TOKEN <tspan class="bs">and other MCP server keys</tspan></text>
   <text x="368" y="410" class="mono">OTEL_EXPORTER_OTLP_* <tspan class="bs">only with a team server</tspan></text>
 
-  <!-- Workspace folder -->
+  <!-- Acris home and agent folders -->
   <rect class="zone" x="40" y="490" width="720" height="110" rx="12"/>
-  <text x="56" y="514" class="zt">Workspace folder</text>
-  <text x="192" y="514" class="mono">~/agents</text>
-  <text x="270" y="514" class="zs">in git, except .env and .acris/</text>
+  <text x="56" y="514" class="zt">Acris home</text>
+  <text x="192" y="514" class="mono">~/.acris</text>
+  <text x="270" y="514" class="zs">and agent folders anywhere, in git except .env</text>
 
   <rect class="box" x="56" y="530" width="216" height="50" rx="8"/>
-  <text x="68" y="549" class="mono">.acris/acris.db</text>
-  <text x="68" y="567" class="bs">versions, deployments, ports</text>
+  <text x="68" y="549" class="mono">~/.acris/acris.db</text>
+  <text x="68" y="567" class="bs">agent folders, versions, ports</text>
   <rect class="box" x="292" y="530" width="216" height="50" rx="8"/>
-  <text x="304" y="549" class="mono">acris.yaml</text>
+  <text x="304" y="549" class="mono">~/.acris/acris.yaml</text>
   <text x="304" y="567" class="bs">database path, team server URL</text>
   <rect class="box" x="528" y="530" width="216" height="50" rx="8"/>
-  <text x="540" y="549" class="mono">support/</text>
+  <text x="540" y="549" class="mono">~/dev/support/</text>
   <text x="540" y="567" class="bs">agent.ts, package.json, .env</text>
 
   <!-- Outside this machine -->
@@ -105,7 +105,7 @@
   <text x="830" y="372" class="bt">Acris server</text>
   <text x="922" y="372" class="zs">one per team · optional</text>
   <text x="830" y="394" class="bs">Keeps the traces that every engineer's agents send.</text>
-  <text x="830" y="411" class="bs">acris traces and the desktop app read them.</text>
+  <text x="830" y="411" class="bs">acris trace ls and the desktop app read them.</text>
   <text x="830" y="434" class="mono">POST /v1/traces   GET /api/traces</text>
   <text x="830" y="457" class="bs">URL in acris.yaml. Token in ACRIS_SERVER_TOKEN or</text>
   <text x="830" y="474" class="bs">the app's settings. Without it, agents send no traces.</text>
@@ -148,5 +148,5 @@
   <text x="688" y="664" class="lbl">Build, run and record a version (a, b)</text>
   <line x1="960" y1="660" x2="1000" y2="660" stroke="#16a34a" stroke-width="2" stroke-dasharray="6 4"/>
   <text x="1008" y="664" class="lbl">Traces (4), only with a team server</text>
-  <text x="40" y="692" class="lbl">The CLI and the desktop app run the same code, so either one does a, b and 1. The team shares the workspace through git and the Acris server.</text>
+  <text x="40" y="692" class="lbl">The CLI and the desktop app run the same code, so either one does a, b and 1. The team shares agent folders through git and traces through the Acris server.</text>
 </svg>

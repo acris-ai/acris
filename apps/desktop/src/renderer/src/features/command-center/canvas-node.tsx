@@ -123,7 +123,7 @@ export function EmptyAgents({ box, onCreate }: { box: Box; onCreate: () => void 
   return (
     <div className="absolute" style={{ left: box.x, top: box.y, width: box.w, height: box.h }}>
       <div className="cc-card cc-agent flex flex-col items-start justify-center gap-2.5 p-4">
-        <div className="text-[12.5px] cc-muted">No agents in this workspace yet.</div>
+        <div className="text-[12.5px] cc-muted">No agents yet.</div>
         <button className="cc-btn cc-btn-xs" onClick={onCreate}>
           New agent
         </button>

@@ -1,4 +1,4 @@
-import { openWorkspace } from "@acrisai/cli";
+import { openHome } from "@acrisai/cli";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -6,12 +6,12 @@ import { join } from "node:path";
 import { after, describe, test } from "node:test";
 import { createLocalApi } from "../src/main/local-api.ts";
 
-const workspace = mkdtempSync(join(tmpdir(), "acris-app-"));
-const svc = openWorkspace(workspace);
-const api = createLocalApi({ service: () => svc, version: "0.0.0-test" });
+const home = mkdtempSync(join(tmpdir(), "acris-app-"));
+const svc = openHome(home);
+const api = createLocalApi({ service: svc, agentsFolder: () => home, version: "0.0.0-test" });
 after(async () => {
   await svc.store.close();
-  rmSync(workspace, { recursive: true, force: true });
+  rmSync(home, { recursive: true, force: true });
 });
 
 const call = (method: string, path: string, body?: unknown) =>
@@ -24,10 +24,10 @@ const call = (method: string, path: string, body?: unknown) =>
 describe("local api", () => {
   test("the infra snapshot needs no server", async () => {
     const res = await call("GET", "/api/infra");
-    const infra = (await res.json()) as { workspace: string; server: { configured: boolean }; error?: string };
+    const infra = (await res.json()) as { home: string; server: { configured: boolean }; error?: string };
     // A failed route returns { error }, so the message shows why it failed.
     assert.equal(res.status, 200, infra.error);
-    assert.equal(infra.workspace, workspace);
+    assert.equal(infra.home, home);
     assert.equal(infra.server.configured, false);
   });
 

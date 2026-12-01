@@ -1,34 +1,36 @@
-// Reads and edits acris.yaml, the workspace's settings: where the database is and which Acris server keeps traces.
+// Reads and edits acris.yaml, which has two levels. The user's file is ~/.acris/acris.yaml and names the
+// database and a default server. A project's acris.yaml sits in a folder above its agents, is committed
+// with them, and names the team's server.
 // Settings that belong to one agent live in that agent's package.json instead.
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { parse, parseDocument } from "yaml";
 import { copyIfMissing, readTextIfExists } from "./files.ts";
+import { acrisHome } from "./home.ts";
 import { CONFIG_TEMPLATE } from "./paths.ts";
 
-/** Each workspace has one config file at its root. */
 export const CONFIG_FILE = "acris.yaml";
 
 export type DatabaseConfig = {
   driver: "sqlite";
-  /** Relative to the workspace folder. */
+  /** Relative to the folder that holds acris.yaml. */
   path: string;
 };
 
 /** The team's Acris server. It keeps the traces that agents send. */
 export type ServerConfig = { url: string };
 
-export type WorkspaceConfig = { database: DatabaseConfig; server: ServerConfig | null };
+export type AcrisConfig = { database: DatabaseConfig; server: ServerConfig | null };
 
-/** Writes the commented default config when the workspace has none. */
-export function ensureConfig(workspace: string) {
-  copyIfMissing(CONFIG_TEMPLATE, join(workspace, CONFIG_FILE));
+/** Writes the commented default config when the folder has none. */
+export function ensureConfig(dir: string) {
+  copyIfMissing(CONFIG_TEMPLATE, join(dir, CONFIG_FILE));
 }
 
-/** Reads and checks acris.yaml. Missing settings get their defaults. */
-export function readConfig(workspace: string): WorkspaceConfig {
-  const raw = parseConfig(readTextIfExists(join(workspace, CONFIG_FILE)));
-  const database: DatabaseConfig = { driver: "sqlite", path: ".acris/acris.db", ...raw?.database };
+/** Reads and checks the acris.yaml in the folder. Missing settings get their defaults. */
+export function readConfig(dir: string): AcrisConfig {
+  const raw = parseConfig(readTextIfExists(join(dir, CONFIG_FILE)));
+  const database: DatabaseConfig = { driver: "sqlite", path: "acris.db", ...raw?.database };
   if (database.driver !== "sqlite") {
     throw new Error(`${CONFIG_FILE}: database.driver "${database.driver}" is not supported. Only "sqlite" is supported today.`);
   }
@@ -38,10 +40,26 @@ export function readConfig(workspace: string): WorkspaceConfig {
   return { database, server: typeof url === "string" ? { url } : null };
 }
 
-/** Sets or clears server.url in acris.yaml. The file keeps its comments. */
-export function setServerUrl(workspace: string, url: string | null) {
-  ensureConfig(workspace);
-  const path = join(workspace, CONFIG_FILE);
+/**
+ * The server for work that starts in this folder. The nearest acris.yaml at or above it wins, so a project
+ * file overrides the user's. The user's file is the fallback.
+ */
+export function serverConfig(from: string): ServerConfig | null {
+  for (let dir = from; ; dir = dirname(dir)) {
+    if (existsSync(join(dir, CONFIG_FILE))) {
+      const server = readConfig(dir).server;
+      if (server) return server;
+      break;
+    }
+    if (dirname(dir) === dir) break;
+  }
+  return readConfig(acrisHome()).server;
+}
+
+/** Sets or clears server.url in the folder's acris.yaml. The file keeps its comments. */
+export function setServerUrl(dir: string, url: string | null) {
+  ensureConfig(dir);
+  const path = join(dir, CONFIG_FILE);
   const doc = parseDocument(readFileSync(path, "utf8"));
   if (url === null) {
     doc.deleteIn(["server"]);

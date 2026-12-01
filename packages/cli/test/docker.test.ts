@@ -3,12 +3,13 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, test } from "node:test";
-import { dockerAvailable, openWorkspace } from "../src/index.ts";
+import { dockerAvailable, openHome } from "../src/index.ts";
 
 // This is the only test that builds and runs an image, so it is the one that checks the Dockerfile.
 const docker = await dockerAvailable();
 const workspace = mkdtempSync(join(tmpdir(), "acris-docker-"));
-const svc = openWorkspace(workspace);
+// Its own home, so the test never touches the user's ~/.acris.
+const svc = openHome(join(workspace, "home"));
 after(async () => {
   if (docker) await svc.stop("e2e").catch(() => {});
   await svc.store.close();
@@ -17,7 +18,7 @@ after(async () => {
 
 describe("an agent in Docker", { skip: !docker && "Docker is not running" }, () => {
   test("is created, started, called and stopped", { timeout: 300_000 }, async () => {
-    await svc.create({ name: "e2e" });
+    await svc.create({ name: "e2e", parent: workspace });
     const { port, version } = await svc.start("e2e");
 
     const res = await fetch(`http://127.0.0.1:${port}/v1/tools/add`, {

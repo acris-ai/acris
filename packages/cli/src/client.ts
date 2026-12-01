@@ -4,21 +4,39 @@ import type { UIMessageChunk } from "ai";
 import type { AgentService } from "./agents.ts";
 import { serverConnection, serverFetch } from "./server.ts";
 
-export class CliError extends Error {}
+/** What to type next. The CLI prints it under the error, and as fields of the JSON error with --json. */
+export type Hint = {
+  usage?: string;
+  arguments?: string[];
+  options?: string[];
+  examples?: string[];
+  commands?: string[];
+  agents?: string[];
+};
 
-/** Calls the team's Acris server, which keeps the traces. */
-export async function serverApi<T>(workspace: string, path: string): Promise<T> {
-  const server = serverConnection(workspace);
+export class CliError extends Error {
+  readonly hint: Hint;
+  constructor(message: string, hint: Hint = {}) {
+    super(message);
+    this.hint = hint;
+  }
+}
+
+/** Calls the team's Acris server, which keeps the traces. `from` is the folder whose acris.yaml names it. */
+export async function serverApi<T>(from: string, path: string): Promise<T> {
+  const server = serverConnection(from);
   if (!server) {
-    throw new CliError("Traces need an Acris server, and this workspace has none. Set server.url in acris.yaml, or set ACRIS_SERVER_URL.");
+    throw new CliError(
+      "Traces need an Acris server, and none is set. Set `server.url` in ~/.acris/acris.yaml or a project acris.yaml, or set `ACRIS_SERVER_URL`.",
+    );
   }
   let res: Response;
   try {
     res = await serverFetch(server, path);
   } catch {
-    throw new CliError(`Nothing answers at ${server.url}. Check server.url in acris.yaml, or start the server with acris-server.`);
+    throw new CliError(`Nothing answers at ${server.url}. Check \`server.url\` in acris.yaml, or start the server with \`acris-server\`.`);
   }
-  if (res.status === 401) throw new CliError("The Acris server refused the token. Set the right one in ACRIS_SERVER_TOKEN.");
+  if (res.status === 401) throw new CliError("The Acris server refused the token. Set the right one in `ACRIS_SERVER_TOKEN`.");
   if (!res.ok) throw new CliError(await errorMessage(res, `GET ${path} failed with ${res.status}`));
   return (await res.json()) as T;
 }
@@ -34,7 +52,7 @@ export async function agentRequest(svc: AgentService, name: string, method: stri
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new CliError(`"${name}" is not running. Start it with acris start or acris dev.`);
+    throw new CliError(`"${name}" is not running. Start it with \`acris agent watch ${name}\`.`);
   }
   if (!res.ok) throw new CliError(await errorMessage(res, `${path} failed with ${res.status}`));
   return res;

@@ -66,7 +66,7 @@ export type JsonSchema = {
   default?: unknown;
 };
 
-type Health = { ok: boolean; version: string; workspace: string; docker: boolean };
+type Health = { ok: boolean; version: string; home: string; docker: boolean };
 
 /** Why traces cannot load: no server is set, nothing answers at its URL, or it refused the token. */
 export type ServerProblem = "no-server" | "server-down" | "server-token";
@@ -124,11 +124,13 @@ export const api = {
   infra: () => call<Infra>("GET", "/api/infra"),
   createAgent: (input: { name: string; description: string; provider: string; model: string }, onLog: (l: string) => void) =>
     progress<Agent>("/api/agents", input, onLog),
+  /** Adds an existing agent folder, or every agent in a folder of agents. Returns the agents that were new. */
+  addAgents: (path: string) => call<Agent[]>("POST", "/api/agents/add", { path }),
   build: (name: string, bump: string | undefined, onLog: (l: string) => void) =>
     progress<{ version: string; reused: boolean }>(`/api/agents/${name}/build`, { bump }, onLog),
   start: (name: string, version: string | undefined, onLog: (l: string) => void) =>
     progress<{ version: string; port: number }>(`/api/agents/${name}/start`, { version }, onLog),
-  dev: (name: string, onLog: (l: string) => void) => progress<{ url: string }>(`/api/agents/${name}/dev`, { watch: true }, onLog),
+  watch: (name: string, onLog: (l: string) => void) => progress<{ url: string }>(`/api/agents/${name}/watch`, {}, onLog),
   stop: (name: string) => call("POST", `/api/agents/${name}/stop`),
   rollback: (name: string, to?: string) => call<{ version: string }>("POST", `/api/agents/${name}/rollback`, { to }),
   history: (name: string) => call<History>("GET", `/api/agents/${name}/versions`),

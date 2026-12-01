@@ -5,7 +5,7 @@ import { useOpenTrace } from "@/lib/navigation";
 import { List } from "./blocks";
 import { Icon } from "./icon";
 import { PANEL_W } from "./panel";
-import { count, folderName, hostOf, type Live, type Part } from "./parts";
+import { count, hostOf, type Live, type Part } from "./parts";
 import { RequestPath } from "./request-path";
 import { Dot, Stat, StatusText, Tile, type Alert } from "./ui";
 
@@ -31,8 +31,8 @@ export function BoardView({ data, alerts, panelOpen }: { data: Live; alerts: Ale
         </div>
         <header className="relative flex flex-wrap items-end gap-x-12 gap-y-8">
           <div className="shrink-0">
-            <div className="mb-2 text-[12.5px] cc-muted">Workspace</div>
-            <h1 className="cc-hero-title">{folderName(infra.workspace)}</h1>
+            <div className="mb-2 text-[12.5px] cc-muted">This computer</div>
+            <h1 className="cc-hero-title">Agents</h1>
             <div className="mt-4 flex gap-5 text-[12.5px]">
               <Stat value={`${running}/${agents.length}`} label="agents running" />
               <Stat value={String(data.traces.length)} label="recent traces" />

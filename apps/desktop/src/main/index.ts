@@ -1,8 +1,8 @@
 // The Electron main process. It opens the window, answers the acris:// API and handles the window's IPC calls.
-import { openWorkspace, type AgentService } from "@acrisai/cli";
+import { openHome } from "@acrisai/cli";
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, protocol, shell } from "electron";
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,16 +12,13 @@ import { readSettings, useServerToken, writeSettings } from "./settings";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-// --- the workspace ------------------------------------------------------------------
+// --- agents ---------------------------------------------------------------------------
 
-let service: AgentService | undefined;
+// The app drives Docker through the CLI library and shares ~/.acris with the acris command,
+// so both see the same agents.
+const service = openHome();
 
-/** Opens the workspace in this process. The app drives Docker through the CLI library. */
-async function openFolder(workspace: string) {
-  const next = openWorkspace(workspace);
-  await service?.store.close();
-  service = next;
-}
+const agentsFolder = () => readSettings().agentsFolder ?? join(homedir(), "acris");
 
 // The window calls acris://local/api/..., which this process answers. No port is opened.
 protocol.registerSchemesAsPrivileged([
@@ -29,13 +26,7 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 function serveLocalApi() {
-  const api = createLocalApi({
-    service: () => {
-      if (!service) throw new Error("Pick a workspace folder first.");
-      return service;
-    },
-    version: app.getVersion(),
-  });
+  const api = createLocalApi({ service, agentsFolder, version: app.getVersion() });
   protocol.handle("acris", (request) => api.fetch(request));
 }
 
@@ -86,14 +77,12 @@ function succeeds(cmd: string, args: string[]): Promise<boolean> {
 
 /** The calls the renderer can make into this process. preload/index.ts exposes them as window.acris. */
 function registerIpc() {
-  ipcMain.handle("acris:workspace", () => readSettings().workspace ?? null);
+  ipcMain.handle("acris:agents-folder", () => agentsFolder());
 
-  ipcMain.handle("acris:set-workspace", async (_e, path: string) => {
-    const workspace = resolve(path.replace(/^~/, homedir()));
-    mkdirSync(workspace, { recursive: true });
-    writeSettings({ ...readSettings(), workspace });
-    await openFolder(workspace);
-    return workspace;
+  ipcMain.handle("acris:set-agents-folder", (_e, path: string) => {
+    const folder = resolve(path.replace(/^~/, homedir()));
+    writeSettings({ ...readSettings(), agentsFolder: folder });
+    return folder;
   });
 
   ipcMain.handle("acris:server-token", () => !!readSettings().serverToken);
@@ -133,12 +122,8 @@ app.whenReady().then(async () => {
   app.dock?.setIcon(icon);
   registerIpc();
   serveLocalApi();
-  const { workspace, serverToken } = readSettings();
   // A token in the environment wins, as it does for the acris command.
-  if (!process.env.ACRIS_SERVER_TOKEN) useServerToken(serverToken);
-  // A deleted workspace is forgotten, so the window starts with the folder picker.
-  if (workspace && !existsSync(workspace)) writeSettings({ ...readSettings(), workspace: undefined });
-  else if (workspace) await openFolder(workspace);
+  if (!process.env.ACRIS_SERVER_TOKEN) useServerToken(readSettings().serverToken);
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -149,4 +134,4 @@ app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
 });
 
-app.on("will-quit", () => void service?.store.close());
+app.on("will-quit", () => void service.store.close());

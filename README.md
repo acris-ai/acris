@@ -4,8 +4,8 @@ Acris is an open-source platform for building, running and governing AI agents.
 
 You write an agent with the [AI SDK](https://ai-sdk.dev) in TypeScript. The `acris` CLI packs it into a
 Docker image, runs it, and versions every build. Each image is a standalone service, so it runs anywhere
-Docker runs. An agent uses tools from its own code and from any MCP server. A desktop app shows the whole
-workspace on a board and a canvas.
+Docker runs. An agent uses tools from its own code and from any MCP server. A desktop app shows all your
+agents on a board and a canvas.
 
 Each part works on its own:
 
@@ -28,37 +28,44 @@ Acris installs agent dependencies with Bun when it is installed, and with npm ot
 npm install -g @acrisai/cli        # or: bun add -g @acrisai/cli
 ```
 
-Create an agent and run it. A workspace is any folder of agents, one agent per subfolder:
+Create an agent and run it. `acris agent create` creates the agent in a new folder inside the current one:
 
 ```bash
-mkdir ~/agents && cd ~/agents
-acris new hello-agent --description "Answers questions and tells the time."
-cd hello-agent
-echo "ANTHROPIC_API_KEY=sk-ant-..." >> .env
-acris dev --watch                  # runs in Docker, reloads on save; Ctrl+C stops it
+cd ~/dev
+acris agent create hello-agent --description "Answers questions and tells the time."
+echo "ANTHROPIC_API_KEY=sk-ant-..." >> hello-agent/.env
+acris agent watch hello-agent      # runs in Docker, reloads on save; Ctrl+C stops it
 ```
 
-`acris start` runs the agent in the background instead. It builds the code first when the code changed, so
-your last edit always runs. Run it again after a change to restart the agent. `acris stop` stops it.
+`acris agent start` runs the agent in the background instead. It builds the code first when the code
+changed, so your last edit always runs. Run it again after a change to restart the agent.
+`acris agent stop` stops it.
+
+Every command works from any folder, as `docker` does. Inside an agent folder, commands need no agent name.
+Elsewhere, name the agent: `acris agent logs hello-agent`. `acris agent ls` lists every agent on this
+computer. Acris keeps that list, the versions and its settings in `~/.acris`. An agent folder that is not on
+the list yet, such as one you cloned, needs `acris agent add <folder>`. The agent then appears in
+`acris agent ls` and in the desktop app.
 
 In a second terminal:
 
 ```bash
-acris chat hello-agent "What time is it?"
-acris tool hello-agent add --input '{"a": 2, "b": 3}'
+acris agent chat hello-agent -m "What time is it?"
+acris agent call hello-agent --tool add --input '{"a": 2, "b": 3}'
 ```
 
 Release a version and roll back:
 
 ```bash
-acris build --bump patch           # immutable version, e.g. 0.1.1-3f9c2ab
-acris start --version 0.1.1-3f9c2ab  # runs that version in the background and records a deployment
-acris versions hello-agent
-acris rollback hello-agent
+acris agent build hello-agent --bump patch                  # immutable version, e.g. 0.1.1-3f9c2ab
+acris agent start hello-agent --version 0.1.1-3f9c2ab       # runs it in the background, records a deployment
+acris agent versions hello-agent
+acris agent rollback hello-agent
 ```
 
-`acris status` shows Docker, every agent and the server in one view. None of these commands
-needs a server. Run `acris --help` for every command. Every command accepts `--json`.
+`acris status` shows Docker, every agent and the server in one view. None of these commands needs a
+server. Type `acris` to see the command groups, and `acris agent` to see the agent commands. A command
+with a missing or wrong argument prints its usage and examples. Every command accepts `--json`.
 
 Each agent gets its own port on 127.0.0.1, from 8100 up. It moves to the next free port when another
 program took its port. To fix the port, add `"port": 8200` to the `"acris"` key in the agent's
@@ -104,13 +111,13 @@ bun install
 bun run desktop
 ```
 
-Pick a workspace folder. The board and the command center then show every part of it: the agents, Docker,
-the model providers and the team server. From there
+The board and the command center show the agents on this computer, Docker, the model providers and the
+team server. From there
 you create agents, build and run them, chat, call tools and browse versions. A switch in the top bar shows a demo platform on Kubernetes instead.
 
 The app runs the CLI's code inside its own process, so it needs no server. Each engineer runs their own
-copy. The app and the CLI use the same workspace and the same Docker containers, so each shows what the
-other started.
+copy. The app and the CLI share `~/.acris` and the same Docker containers, so each shows what the other
+started.
 
 ## Traces and the team server
 
@@ -123,18 +130,20 @@ The server is not on npm yet. To try it, start it from a clone of this repositor
 bun run server                     # listens on 127.0.0.1:4100
 ```
 
-Then put its URL in the workspace's `acris.yaml`, or set it on the desktop app's settings page:
+Then put its URL in `~/.acris/acris.yaml`, or set it on the desktop app's settings page:
 
 ```yaml
 server:
   url: http://127.0.0.1:4100
 ```
 
-Commit `acris.yaml`, so the whole team uses the same server. Agents send traces from their next start:
+A team can also put an `acris.yaml` with the same `server` section in the repository folder above its
+agents and commit it. That file wins over each engineer's own for the agents below it. Agents send
+traces from their next start:
 
 ```bash
-acris traces
-acris trace <id>
+acris trace ls
+acris trace show <id>
 ```
 
 A server that the team shares over a network needs a token. Start it with `ACRIS_SERVER_TOKEN` set and
@@ -149,14 +158,11 @@ To send an agent's traces to Langfuse, Datadog or any other OpenTelemetry backen
 An agent folder holds only your code. The CLI generates the Dockerfile and the server entry at build time.
 
 ```
-~/agents/                 the workspace
-  acris.yaml              the workspace config: the database and the team server
-  .acris/                 the CLI's SQLite database and other local data (git-ignored)
-  hello-agent/
-    agent.ts              model, instructions and tools
-    package.json          name, version, description, dependencies
-    tsconfig.json         TypeScript settings for your editor
-    .env                  provider and MCP server keys (git-ignored)
+hello-agent/
+  agent.ts                model, instructions and tools
+  package.json            name, version, description, dependencies
+  tsconfig.json           TypeScript settings for your editor
+  .env                    provider and MCP server keys (git-ignored)
 ```
 
 ```ts
@@ -198,18 +204,28 @@ Set `ACRIS_API_KEY` in the agent's `.env` to require `Authorization: Bearer <key
 
 ## Configuration
 
-`acris.yaml` sets where the CLI keeps its data and which server keeps the team's traces:
+Acris keeps what belongs to this computer in `~/.acris`, as Claude Code does with `~/.claude`.
+Set `ACRIS_HOME` to use another folder.
+
+```
+~/.acris/
+  acris.yaml                your settings: the database and the team server
+  acris.db                  the agent folders, versions, deployments and ports
+```
+
+`~/.acris/acris.yaml` sets where the CLI keeps its data and which server keeps the team's traces:
 
 ```yaml
 database:
   driver: sqlite            # only sqlite today; the Store interface is where a Postgres driver goes
-  path: .acris/acris.db     # relative to the workspace
+  path: acris.db            # relative to ~/.acris
 server:                     # optional
   url: https://acris.example.com
 ```
 
-`ACRIS_SERVER_URL` overrides `server.url`. The server's token comes from `ACRIS_SERVER_TOKEN` or the
-desktop app's settings.
+An `acris.yaml` in a folder above an agent belongs to that project. Its `server.url` wins over yours
+for the agents below it. `ACRIS_SERVER_URL` wins over both. The server's token comes from
+`ACRIS_SERVER_TOKEN` or the desktop app's settings.
 
 API keys live in each agent's `.env` file, never in `acris.yaml`.
 
@@ -219,7 +235,7 @@ API keys live in each agent's `.env` file, never in `acris.yaml`.
 |---|---|
 | `packages/agent` | `@acrisai/agent`: the `AcrisAgent` class and the agent HTTP server. It runs inside each image. |
 | `packages/cli` | `@acrisai/cli`: the `acris` command and the agent code it runs: scaffold, build, run, versions. |
-| `packages/cli/templates/agent-ts` | The files `acris new` copies, and the Dockerfile every TypeScript agent is built with. |
+| `packages/cli/templates/agent-ts` | The files `acris agent create` copies, and the Dockerfile every TypeScript agent is built with. |
 | `packages/gateway` | `@acrisai/gateway`: the MCP gateway service. Not published yet. |
 | `packages/server` | `@acrisai/server`: the optional team server. It keeps the traces that agents send. Not published yet. |
 | `apps/desktop` | The Electron desktop app. |

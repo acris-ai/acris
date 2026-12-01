@@ -9,7 +9,5 @@ const TEMPLATES = join(PACKAGE_DIR, "templates");
 export const CONFIG_TEMPLATE = join(TEMPLATES, "acris.yaml");
 /** The files a new agent starts with. */
 export const AGENT_FILES = join(TEMPLATES, "agent-ts", "files");
-/** The files a new workspace starts with, such as its .gitignore. */
-export const WORKSPACE_FILES = join(TEMPLATES, "agent-ts", "workspace");
 /** The build recipe for every TypeScript agent. It lives here, not in the agent folder. */
 export const DOCKERFILE = join(TEMPLATES, "agent-ts", "Dockerfile");

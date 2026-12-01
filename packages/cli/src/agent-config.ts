@@ -1,5 +1,6 @@
 // An agent's settings live in its own package.json and .env, so the folder alone describes the agent.
 // This file reads and writes those settings.
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { readEnvFile, readJson, tryReadJson, writeJson } from "./files.ts";
 
@@ -37,6 +38,29 @@ export function readAgentConfig(dir: string): AgentConfig {
     throw new Error(`Invalid "acris.port" ${JSON.stringify(port)} in ${dir}/package.json.`);
   }
   return { name, description: pkg.description ?? "", version: pkg.version ?? "0.1.0", env: pkg.acris.env ?? [], port };
+}
+
+/** The agent in the folder, or null when the folder is missing or holds no valid agent. */
+export function readLocalAgent(dir: string): LocalAgent | null {
+  try {
+    return { ...readAgentConfig(dir), dir };
+  } catch {
+    return null;
+  }
+}
+
+/** The agents in the folder's direct subfolders, such as a repository with one folder per agent. */
+export function agentsIn(dir: string): LocalAgent[] {
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  return entries
+    .filter((e) => e.isDirectory() && !e.name.startsWith(".") && e.name !== "node_modules")
+    .map((e) => readLocalAgent(join(dir, e.name)))
+    .filter((a) => a !== null);
 }
 
 export function setAgentVersion(dir: string, version: string) {

@@ -46,7 +46,7 @@ export function useAgentActions(agent: Agent) {
     watch: () =>
       act("Starting…", () => {
         setLog([]);
-        return api.dev(agent.name, appendLog);
+        return api.watch(agent.name, appendLog);
       }),
     build: (bump?: string) =>
       act("Building…", async () => {

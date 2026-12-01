@@ -1,10 +1,11 @@
-// The SQLite implementation of Store, which every workspace uses today. Its file is .acris/acris.db.
+// The SQLite implementation of Store, which is the only one today. Its file is ~/.acris/acris.db.
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { DeploymentRow, Store, VersionRow } from "./store.ts";
 
 const SCHEMA = `
+CREATE TABLE IF NOT EXISTS agents (dir TEXT PRIMARY KEY, added_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS versions (
   agent TEXT NOT NULL,
   version TEXT NOT NULL,
@@ -44,6 +45,20 @@ export class SqliteStore implements Store {
 
   async close() {
     this.db.close();
+  }
+
+  // --- agents ---------------------------------------------------------------
+
+  async agentDirs(): Promise<string[]> {
+    return (this.db.prepare("SELECT dir FROM agents ORDER BY added_at").all() as { dir: string }[]).map((r) => r.dir);
+  }
+
+  async addAgentDir(dir: string) {
+    this.db.prepare("INSERT OR IGNORE INTO agents (dir, added_at) VALUES (?, ?)").run(dir, Date.now());
+  }
+
+  async removeAgentDir(dir: string) {
+    this.db.prepare("DELETE FROM agents WHERE dir = ?").run(dir);
   }
 
   // --- versions -------------------------------------------------------------

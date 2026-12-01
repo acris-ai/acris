@@ -26,11 +26,16 @@ export type DeploymentRow = {
 };
 
 /**
- * The agent data that the CLI keeps: versions, deployments and a few small values.
+ * The agent data that the CLI keeps: the known agent folders, versions, deployments and a few small values.
  * The methods are async, so a database with a network client, such as Postgres, can implement it too.
  */
 export interface Store {
   close(): Promise<void>;
+
+  /** The folders of the agents that this computer knows, so commands find them from any folder. */
+  agentDirs(): Promise<string[]>;
+  addAgentDir(dir: string): Promise<void>;
+  removeAgentDir(dir: string): Promise<void>;
 
   addVersion(row: VersionRow): Promise<void>;
   versions(agent: string): Promise<VersionRow[]>;
@@ -45,10 +50,10 @@ export interface Store {
   set(key: string, value: unknown): Promise<void>;
 }
 
-/** Opens the database that acris.yaml names. A new driver is one more case here. */
-export function openStore(workspace: string, database: DatabaseConfig): Store {
+/** Opens the database that acris.yaml in this folder names. A new driver is one more case here. */
+export function openStore(dir: string, database: DatabaseConfig): Store {
   switch (database.driver) {
     case "sqlite":
-      return new SqliteStore(resolve(workspace, database.path));
+      return new SqliteStore(resolve(dir, database.path));
   }
 }

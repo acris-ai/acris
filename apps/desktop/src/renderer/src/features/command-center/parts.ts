@@ -1,4 +1,4 @@
-// Turns the workspace snapshot from GET /api/infra into the parts both views draw, each with its state.
+// Turns the snapshot from GET /api/infra into the parts both views draw, each with its state.
 import { BotIcon, ContainerIcon, CpuIcon, MonitorIcon, ServerIcon, SquareTerminalIcon, type LucideIcon } from "lucide-react";
 import type { Agent, Infra, TraceSummary } from "@/lib/api";
 import { isAlert, type Alert, type Tone } from "./ui";
@@ -83,7 +83,7 @@ function agentState(a: Agent): { tone: Tone; status: string } {
   if (a.status === "unhealthy") return { tone: "red", status: "Unhealthy" };
   if (a.missingEnv.length) return { tone: "warn", status: `Missing ${a.missingEnv.join(", ")}` };
   if (a.status === "running")
-    return { tone: "ok", status: a.mode === "dev" ? "Running the working copy" : `Running ${shortVersion(a.runningVersion)}` };
+    return { tone: "ok", status: a.mode === "watch" ? "Running the working copy" : `Running ${shortVersion(a.runningVersion)}` };
   if (a.status === "building") return { tone: "ice", status: "Building" };
   if (a.status === "starting") return { tone: "ice", status: "Starting" };
   if (a.status === "unknown") return { tone: "muted", status: "Docker is not running" };
@@ -114,13 +114,7 @@ export function alertsOf({ infra, parts }: Live): Alert[] {
   return alerts;
 }
 
-/** A CLI command that runs in this workspace from any folder. */
-export function inWorkspace(command: string, workspace: string): string {
-  return `${command} --workspace ${/\s/.test(workspace) ? JSON.stringify(workspace) : workspace}`;
-}
-
 export const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
-export const folderName = (path: string) => path.split("/").filter(Boolean).pop() ?? path;
 const shortVersion = (v: string | null) => (v ?? "").split("-")[0];
 
 export function hostOf(url: string): string {

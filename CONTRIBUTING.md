@@ -32,7 +32,7 @@ cd packages/cli && bun link
 The linked command runs `dist/`, so run `bun run build` again after you change the CLI.
 
 An agent created by a CLI from this repository depends on `@acrisai/agent` packed from this repository's
-sources, in `.acris/agent-package/`. A change to the package therefore reaches such an agent before it is on
+sources, in `.acris/agent-package/` next to the agent folder. A change to the package therefore reaches such an agent before it is on
 npm. An agent created by the installed CLI depends on `@acrisai/agent` from npm.
 
 ## Checks

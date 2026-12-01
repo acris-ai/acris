@@ -7,6 +7,7 @@ import { Hono, type MiddlewareHandler } from "hono";
 import { cors } from "hono/cors";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import type { AcrisAgent } from "./agent.ts";
+import { errorMessage } from "./errors.ts";
 import { activeTraceId } from "./telemetry.ts";
 
 export const CONTRACT_VERSION = "acris.agent/v1";
@@ -154,8 +155,4 @@ async function lastValue<T>(result: AsyncIterable<T> | PromiseLike<T> | T): Prom
     return last;
   }
   return await result;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

@@ -1,18 +1,37 @@
-// The Settings page: the workspace folder and the team's Acris server.
+// The Settings page: where agents live and the team's Acris server.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAgentsFolder, useChangeAgentsFolder } from "@/lib/agents-folder";
 import { api } from "@/lib/api";
-import { useChangeWorkspace, useWorkspace } from "@/lib/workspace";
+
+const tilde = (path: string | undefined) => path?.replace(/^\/Users\/[^/]+/, "~");
 
 export function SettingsPage() {
-  const workspace = useWorkspace().data;
-  const changeWorkspace = useChangeWorkspace();
+  const queryClient = useQueryClient();
+  const folder = useAgentsFolder().data;
+  const changeFolder = useChangeAgentsFolder();
   const health = useQuery({ queryKey: ["health"], queryFn: api.health });
-  const pickWorkspace = async () => {
+  const [added, setAdded] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const pickFolder = async () => {
     const path = await window.acris.pickFolder();
-    if (path) await changeWorkspace(path);
+    if (path) await changeFolder(path);
+  };
+  const addAgents = async () => {
+    const path = await window.acris.pickFolder();
+    if (!path) return;
+    setError(null);
+    try {
+      const agents = await api.addAgents(path);
+      setAdded(agents.length ? `Added ${agents.map((a) => a.name).join(", ")}.` : "Every agent there is already added.");
+      await queryClient.invalidateQueries({ queryKey: ["infra"] });
+    } catch (e) {
+      setAdded(null);
+      setError((e as Error).message);
+    }
   };
 
   return (
@@ -23,16 +42,28 @@ export function SettingsPage() {
       <div className="max-w-xl space-y-10 px-6 pb-10">
         <section className="space-y-3">
           <div>
-            <h2 className="font-medium">Workspace</h2>
+            <h2 className="font-medium">Agents</h2>
             <p className="text-xs text-muted-foreground">
-              The folder that holds your agents. Each agent reads its API keys from the .env file in its own folder.
+              An agent folder can be anywhere. This app and the acris command keep the same list of agents in{" "}
+              {tilde(health.data?.home) ?? "~/.acris"}. Each agent reads its API keys from the .env file in its own folder.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <code className="flex-1 truncate rounded-md bg-muted/60 px-2 py-1.5 text-xs">{workspace}</code>
-            <Button size="sm" variant="outline" onClick={() => void pickWorkspace()}>
-              Change…
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium">New agents go in</label>
+            <div className="flex items-center gap-2">
+              <code className="flex-1 truncate rounded-md bg-muted/60 px-2 py-1.5 text-xs">{tilde(folder)}</code>
+              <Button size="sm" variant="outline" onClick={() => void pickFolder()}>
+                Change…
+              </Button>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Button size="sm" variant="outline" onClick={() => void addAgents()}>
+              Add existing agents…
             </Button>
+            <p className="text-xs text-muted-foreground">Pick an agent folder, or a folder with one agent in each subfolder.</p>
+            {added && <p className="text-xs text-emerald-600 dark:text-emerald-400">{added}</p>}
+            {error && <p className="text-xs text-destructive">{error}</p>}
           </div>
           <dl className="grid grid-cols-[120px_1fr] gap-y-1 text-xs">
             <dt className="text-muted-foreground">Docker</dt>
@@ -42,13 +73,13 @@ export function SettingsPage() {
           </dl>
         </section>
 
-        {workspace && <TeamServer />}
+        <TeamServer />
       </div>
     </div>
   );
 }
 
-/** The team's Acris server. The URL goes in the workspace's acris.yaml. The token stays on this computer. */
+/** The team's Acris server. The URL goes in ~/.acris/acris.yaml. The token stays in the app's own settings. */
 function TeamServer() {
   const queryClient = useQueryClient();
   const config = useQuery({ queryKey: ["server-config"], queryFn: api.server });
@@ -84,7 +115,7 @@ function TeamServer() {
         <h2 className="font-medium">Team server</h2>
         <p className="text-xs text-muted-foreground">
           Your team's Acris server keeps the traces that agents send, so everyone sees them. Agents build and run without it. The URL is
-          saved in acris.yaml, so commit it and your team gets it too.
+          saved in ~/.acris/acris.yaml. An acris.yaml in a project folder above its agents overrides it for those agents.
         </p>
       </div>
 

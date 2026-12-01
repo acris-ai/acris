@@ -1,6 +1,6 @@
-// The bar above both views: the workspace name, the alerts, the demo switch and New agent.
+// The bar above both views: the title, the alerts, the demo switch and New agent.
 import { PlusIcon } from "lucide-react";
-import { folderName, type Live } from "./parts";
+import type { Live } from "./parts";
 import { AttentionMenu, DemoSwitch, type Alert } from "./ui";
 
 export function TopBar({ data, onDemo, alerts }: { data: Live; onDemo: () => void; alerts: Alert[] }) {
@@ -10,7 +10,7 @@ export function TopBar({ data, onDemo, alerts }: { data: Live; onDemo: () => voi
         <span className="cc-mark">a</span>
         <span className="cc-muted">acris</span>
         <span className="cc-faint">/</span>
-        <span className="font-medium">{folderName(data.infra.workspace)}</span>
+        <span className="font-medium">agents</span>
       </div>
       <DemoSwitch onToggle={onDemo} />
       <div className="ml-auto flex items-center gap-2">

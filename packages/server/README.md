@@ -30,7 +30,7 @@ put a shared server behind HTTPS.
 
 Every response carries the server's version in the `x-acris-version` header.
 
-To point a workspace at the server, set its URL in the workspace's `acris.yaml`:
+To point your agents at the server, set its URL in `~/.acris/acris.yaml`, or in a project `acris.yaml` above the agents:
 
 ```yaml
 server:

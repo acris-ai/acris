@@ -11,9 +11,11 @@ import { useOpenTrace } from "@/lib/navigation";
 
 export function ToolsTab({ agent }: { agent: Agent }) {
   const running = agent.status === "running";
-  const tools = useQuery({ queryKey: ["tools", agent.name], queryFn: () => api.tools(agent.name), enabled: running });
-  // The CLI stores the manifest without reading the schemas, so they are typed here.
-  const list = tools.data ?? (agent.manifest?.tools as ToolInfo[] | undefined) ?? [];
+  // The manifest comes with the agent list, which the app polls. In watch mode the CLI reads it again on every
+  // poll, so a tool changed in the code shows here within seconds. The live call covers an agent with no manifest yet.
+  const manifestTools = agent.manifest?.tools as ToolInfo[] | undefined;
+  const tools = useQuery({ queryKey: ["tools", agent.name], queryFn: () => api.tools(agent.name), enabled: running && !manifestTools });
+  const list = manifestTools ?? tools.data ?? [];
 
   return (
     <div className="space-y-3 p-4">
@@ -22,7 +24,8 @@ export function ToolsTab({ agent }: { agent: Agent }) {
       </p>
       {!running && <p className="text-muted-foreground">Start the agent to call its tools.</p>}
       {list.map((tool) => (
-        <ToolCard key={tool.name} agent={agent.name} tool={tool} disabled={!running} />
+        // A changed schema remounts the card, so the JSON editor starts from the new fields.
+        <ToolCard key={tool.name + JSON.stringify(tool.inputSchema)} agent={agent.name} tool={tool} disabled={!running} />
       ))}
     </div>
   );

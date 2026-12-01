@@ -1,4 +1,4 @@
-// The server's trace responses as the CLI prints them, for `acris traces` and `acris trace`.
+// The server's trace responses as the CLI prints them, for `acris trace ls` and `acris trace show`.
 import { bold, dim, ms, red } from "./format.ts";
 
 /** The fields of the server's trace responses that the CLI prints. */

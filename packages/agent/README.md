@@ -41,7 +41,7 @@ const agent = new AcrisAgent({
 });
 ```
 
-`acris new` from `@acrisai/cli` creates an agent that already depends on this package, and `acris dev`
+`acris agent create` from `@acrisai/cli` creates an agent that already depends on this package, and `acris agent watch`
 runs it in Docker.
 
 The server reads its settings from environment variables, so one image runs anywhere. `ACRIS_API_KEY`

@@ -1,13 +1,31 @@
 // Formats the text the CLI prints for people: colors, tables, durations and ages.
 
-// Colors only in a terminal, so piped output stays plain text. NO_COLOR is the common opt-out.
-const tty = process.stdout.isTTY && !process.env.NO_COLOR;
-const paint = (code: string) => (s: string) => (tty ? `\x1b[${code}m${s}\x1b[0m` : s);
-export const bold = paint("1");
-export const dim = paint("2");
-export const red = paint("31");
-export const green = paint("32");
-export const yellow = paint("33");
+/** Whether a stream shows colors. NO_COLOR and FORCE_COLOR decide first, as they do for Commander. */
+export function hasColors(stream: NodeJS.WriteStream): boolean {
+  const force = process.env.FORCE_COLOR;
+  if (process.env.NO_COLOR || force === "0" || force === "false") return false;
+  return force !== undefined || Boolean(stream.isTTY && stream.hasColors?.());
+}
+
+// Colors only in a terminal, so piped output stays plain text.
+const tty = hasColors(process.stdout);
+// Each color turns off only itself, so a command colored inside dim text keeps the rest dim.
+const paint =
+  (on: string, off: string) =>
+  (s: string, colors = tty) =>
+    colors ? `\x1b[${on}m${s}\x1b[${off}m` : s;
+export const bold = paint("1", "22");
+export const dim = paint("2", "22");
+export const red = paint("31", "39");
+export const green = paint("32", "39");
+export const yellow = paint("33", "39");
+export const cyan = paint("36", "39");
+
+/**
+ * Text marks commands, options and settings with backticks, as Markdown does. A terminal shows them in cyan
+ * instead. Piped output and JSON keep the backticks, so people and agents can still tell them apart.
+ */
+export const marked = (text: string, colors = tty) => (colors ? text.replace(/`([^`]+)`/g, (_, code: string) => cyan(code, true)) : text);
 
 /** Lines up rows in columns. Color codes do not count toward a column's width. */
 export function table(head: string[], rows: string[][]): string {

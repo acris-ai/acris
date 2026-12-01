@@ -1,7 +1,7 @@
 /**
  * The app's own API. The main process serves it on the acris:// scheme, so the app needs no server.
  * Agent work goes through the CLI's AgentService, so the app and the acris command behave the same.
- * Traces come from the team's Acris server, when acris.yaml names one.
+ * Traces come from the team's Acris server, when the user's acris.yaml names one.
  */
 import {
   ConflictError,
@@ -19,7 +19,7 @@ import {
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 
-export function createLocalApi(opts: { service: () => AgentService; version: string }): Hono {
+export function createLocalApi(opts: { service: AgentService; agentsFolder: () => string; version: string }): Hono {
   const app = new Hono();
   const svc = opts.service;
 
@@ -32,52 +32,53 @@ export function createLocalApi(opts: { service: () => AgentService; version: str
     return c.json({ error: error.message }, status);
   });
 
-  // --- the app and the workspace ------------------------------------------------
+  // --- the app ------------------------------------------------------------------
 
-  app.get("/api/health", async (c) =>
-    c.json({ ok: true, version: opts.version, workspace: svc().workspace, docker: await dockerAvailable() }),
-  );
+  app.get("/api/health", async (c) => c.json({ ok: true, version: opts.version, home: svc.home, docker: await dockerAvailable() }));
 
   // Everything the command center shows, in one call.
-  app.get("/api/infra", async (c) => c.json(await inspectInfra(svc())));
+  app.get("/api/infra", async (c) => c.json(await inspectInfra(svc)));
 
   // --- agents -----------------------------------------------------------------
 
   app.post("/api/agents", async (c) => {
     const body = await c.req.json<ScaffoldInput>();
-    return ndjson(c, (log) => svc().create(body, log));
+    return ndjson(c, (log) => svc.create({ ...body, parent: opts.agentsFolder() }, log));
+  });
+
+  // Adds an existing agent folder, or every agent in a folder of agents.
+  app.post("/api/agents/add", async (c) => {
+    const { path } = await c.req.json<{ path: string }>();
+    return c.json(await svc.add(path));
   });
 
   app.post("/api/agents/:name/build", async (c) => {
     const body = await optionalJson<{ bump?: "major" | "minor" | "patch" | "auto" }>(c);
-    return ndjson(c, (log) => svc().build(c.req.param("name"), { bump: body.bump }, log));
+    return ndjson(c, (log) => svc.build(c.req.param("name"), { bump: body.bump }, log));
   });
 
-  app.post("/api/agents/:name/dev", async (c) => {
-    const body = await optionalJson<{ watch?: boolean }>(c);
-    return ndjson(c, (log) => svc().dev(c.req.param("name"), { watch: body.watch }, log));
-  });
+  app.post("/api/agents/:name/watch", (c) => ndjson(c, (log) => svc.watch(c.req.param("name"), log)));
 
   app.post("/api/agents/:name/start", async (c) => {
     const body = await optionalJson<{ version?: string }>(c);
-    return ndjson(c, (log) => svc().start(c.req.param("name"), { version: body.version }, log));
+    return ndjson(c, (log) => svc.start(c.req.param("name"), { version: body.version }, log));
   });
 
   app.post("/api/agents/:name/stop", async (c) => {
-    await svc().stop(c.req.param("name"));
+    await svc.stop(c.req.param("name"));
     return c.json({ ok: true });
   });
 
   app.post("/api/agents/:name/rollback", async (c) => {
     const body = await optionalJson<{ to?: string }>(c);
-    return c.json(await svc().rollback(c.req.param("name"), { to: body.to }));
+    return c.json(await svc.rollback(c.req.param("name"), { to: body.to }));
   });
 
-  app.get("/api/agents/:name/versions", async (c) => c.json(await svc().history(c.req.param("name"))));
+  app.get("/api/agents/:name/versions", async (c) => c.json(await svc.history(c.req.param("name"))));
 
   app.get("/api/agents/:name/logs", async (c) => {
     const opts = { follow: c.req.query("follow") === "1", tail: Number(c.req.query("tail") ?? 200) };
-    return new Response(await svc().logs(c.req.param("name"), opts), {
+    return new Response(await svc.logs(c.req.param("name"), opts), {
       headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-cache" },
     });
   });
@@ -91,7 +92,7 @@ export function createLocalApi(opts: { service: () => AgentService; version: str
 
   async function proxy(c: Context, path: string): Promise<Response> {
     const name = c.req.param("name")!;
-    const { url, headers } = await svc().target(name);
+    const { url, headers } = await svc.target(name);
     let upstream: Response;
     try {
       upstream = await fetch(url + path, {
@@ -108,12 +109,13 @@ export function createLocalApi(opts: { service: () => AgentService; version: str
 
   // --- the team's Acris server ----------------------------------------------------
 
-  app.get("/api/server", (c) => c.json({ url: readConfig(svc().workspace).server?.url ?? null, fromEnv: !!process.env.ACRIS_SERVER_URL }));
+  // The app uses the user's own acris.yaml in ~/.acris. A project's acris.yaml applies to the agents below it.
+  app.get("/api/server", (c) => c.json({ url: readConfig(svc.home).server?.url ?? null, fromEnv: !!process.env.ACRIS_SERVER_URL }));
 
   app.put("/api/server", async (c) => {
     const { url } = await c.req.json<{ url: string | null }>();
     try {
-      setServerUrl(svc().workspace, url?.trim() || null);
+      setServerUrl(svc.home, url?.trim() || null);
     } catch (error) {
       return c.json({ error: (error as Error).message }, 400);
     }
@@ -125,7 +127,7 @@ export function createLocalApi(opts: { service: () => AgentService; version: str
   app.get("/api/traces/:id", (c) => fromServer(c, `/api/traces/${encodeURIComponent(c.req.param("id"))}`));
 
   async function fromServer(c: Context, path: string): Promise<Response> {
-    const server = serverConnection(svc().workspace);
+    const server = serverConnection(svc.home);
     if (!server)
       return c.json(
         { error: "It keeps the traces that agents send, for the whole team. Agents build and run without it.", code: "no-server" },

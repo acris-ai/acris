@@ -1,4 +1,4 @@
-// One snapshot of what runs for a workspace. `acris status` prints it, and the desktop app draws it.
+// One snapshot of what runs on this computer. `acris status` prints it, and the desktop app draws it.
 import { existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { ENV, type AgentService, type AgentView } from "./agents.ts";
@@ -15,7 +15,8 @@ export type Environment = { name: string; platform: "docker"; available: boolean
 export type ServerState = { configured: boolean; url: string | null; running: boolean; version: string | null; error: string | null };
 
 export type Infra = {
-  workspace: string;
+  /** The Acris home folder, ~/.acris by default. */
+  home: string;
   /** True when the acris command is on PATH. */
   cli: { onPath: boolean };
   environments: Environment[];
@@ -23,10 +24,11 @@ export type Infra = {
   server: ServerState;
 };
 
-export async function inspectInfra(svc: AgentService): Promise<Infra> {
-  const [docker, agents, server] = await Promise.all([dockerAvailable(), svc.list(), inspectServer(svc.workspace)]);
+/** `from` is the folder whose acris.yaml names the server. The home folder gives the user's own server. */
+export async function inspectInfra(svc: AgentService, from = svc.home): Promise<Infra> {
+  const [docker, agents, server] = await Promise.all([dockerAvailable(), svc.list(), inspectServer(from)]);
   return {
-    workspace: svc.workspace,
+    home: svc.home,
     cli: { onPath: onPath("acris") },
     environments: [{ name: ENV, platform: "docker", available: docker }],
     agents,
@@ -35,8 +37,8 @@ export async function inspectInfra(svc: AgentService): Promise<Infra> {
 }
 
 /** Reads one trace, so a wrong token shows up here and not only on the traces page. */
-async function inspectServer(workspace: string): Promise<ServerState> {
-  const server = serverConnection(workspace);
+async function inspectServer(from: string): Promise<ServerState> {
+  const server = serverConnection(from);
   if (!server) return { configured: false, url: null, running: false, version: null, error: null };
   const state = { configured: true, url: server.url, version: null };
   let res: Response;

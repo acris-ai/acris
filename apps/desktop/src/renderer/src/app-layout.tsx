@@ -1,4 +1,4 @@
-// The frame of the app. It shows the workspace picker until a folder is chosen.
+// The frame of the app: the sidebar and the page.
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useMatchRoute } from "@tanstack/react-router";
 import { ActivityIcon, CircleAlertIcon, LayoutGridIcon, OrbitIcon, SettingsIcon, type LucideIcon } from "lucide-react";
@@ -13,9 +13,7 @@ import {
   SidebarMenuItem,
   SidebarProvider,
 } from "@/components/ui/sidebar";
-import { WorkspacePicker } from "./features/workspace-picker";
 import { api } from "./lib/api";
-import { useWorkspace } from "./lib/workspace";
 
 const NAV: { to: "/" | "/command" | "/traces" | "/settings"; label: string; icon: LucideIcon }[] = [
   { to: "/", label: "Board", icon: LayoutGridIcon },
@@ -24,16 +22,10 @@ const NAV: { to: "/" | "/command" | "/traces" | "/settings"; label: string; icon
   { to: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 
-/** The frame around every page: the sidebar, and the page itself once a workspace is chosen. */
 export function AppLayout() {
-  const workspace = useWorkspace();
-
-  if (workspace.isPending) return <div className="app" />;
-  if (!workspace.data) return <WorkspacePicker />;
-
   return (
     <SidebarProvider className="app h-full text-sm" style={{ "--sidebar-width": "13rem" } as CSSProperties}>
-      <AppSidebar workspace={workspace.data} />
+      <AppSidebar />
       <main className="min-w-0 flex-1 bg-background/70">
         <Outlet />
       </main>
@@ -41,7 +33,7 @@ export function AppLayout() {
   );
 }
 
-function AppSidebar({ workspace }: { workspace: string }) {
+function AppSidebar() {
   const matchRoute = useMatchRoute();
   const health = useQuery({ queryKey: ["health"], queryFn: api.health, refetchInterval: 5000 });
 
@@ -77,13 +69,6 @@ function AppSidebar({ workspace }: { workspace: string }) {
             The Acris server is not reachable.
           </div>
         )}
-        <button
-          className="no-drag block w-full truncate text-left hover:text-foreground"
-          title={workspace}
-          onClick={() => void window.acris.openPath(workspace)}
-        >
-          {workspace.replace(/^\/Users\/[^/]+/, "~")}
-        </button>
       </SidebarFooter>
     </Sidebar>
   );

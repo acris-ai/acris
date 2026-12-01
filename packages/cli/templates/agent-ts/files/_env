@@ -1,4 +1,5 @@
-# Passed to the container by `acris dev` and `acris start`. Never baked into the image.
+# The agent's keys. `acris agent watch` and `acris agent start` read this file when they start the agent,
+# so restart the agent after a change. It is never baked into the image.
 {{envKey}}=
 # Optional: require `Authorization: Bearer <key>` on every /v1 route.
 ACRIS_API_KEY=

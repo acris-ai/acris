@@ -1,18 +1,18 @@
 // The panel for a client of the agents: this app or the acris command.
 import { Command, Hero, Stack } from "../blocks";
-import { inWorkspace, type Live, type Part } from "../parts";
+import type { Live, Part } from "../parts";
 import { Fields, Section } from "../ui";
 
 export function ClientDetail({ part, data }: { part: Part; data: Live }) {
   if (part.id === "desktop") {
     return (
       <>
-        <Hero title="This app">It manages the agents in {data.infra.workspace}.</Hero>
+        <Hero title="This app">It manages the agents on this computer. The acris command sees the same agents.</Hero>
         <Stack>
           <Section title="Details">
             <Fields
               fields={[
-                ["Workspace", data.infra.workspace],
+                ["Acris home", data.infra.home],
                 ["Needs a server", "No. It runs agents itself, like the acris command."],
               ]}
             />
@@ -34,9 +34,10 @@ export function ClientDetail({ part, data }: { part: Part; data: Live }) {
             <Command>npm install -g @acrisai/cli</Command>
           </Section>
         )}
-        <Section title="Commands for this workspace">
+        <Section title="Commands">
           <div className="flex flex-col gap-1.5">
-            <Command>{inWorkspace("acris status", data.infra.workspace)}</Command>
+            <Command>acris status</Command>
+            <Command>acris agent ls</Command>
           </div>
         </Section>
       </Stack>

@@ -30,14 +30,14 @@ export function curve([sx, sy]: Pt, [ex, ey]: Pt) {
   return `M${sx} ${sy} C${sx + dx} ${sy} ${ex - dx} ${ey} ${ex} ${ey}`;
 }
 
-/** Shows the demo platform instead of this workspace. */
+/** Shows the demo platform instead of this computer's agents. */
 export function DemoSwitch({ on, onToggle }: { on?: boolean; onToggle: () => void }) {
   return (
     <button
       role="switch"
       aria-checked={!!on}
       className="no-drag cc-float flex h-10 items-center gap-2.5 px-4 text-[12.5px] font-medium"
-      title={on ? "Show this workspace" : "Show a demo platform on Kubernetes"}
+      title={on ? "Show this computer's agents" : "Show a demo platform on Kubernetes"}
       onClick={onToggle}
     >
       <span className="cc-switch" data-on={on ? "" : undefined}>

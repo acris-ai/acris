@@ -12,7 +12,7 @@ COPY package.json bun.lock* package-lock.json* ./
 RUN bun install
 COPY . .
 WORKDIR /app
-# The entry file sits outside the agent folder, so `acris dev --watch` can mount the folder.
+# The entry file sits outside the agent folder, so `acris agent watch` can mount the folder.
 RUN ln -s agent/node_modules node_modules
 COPY <<EOF server.ts
 import { serve } from "@acrisai/agent";
@@ -21,8 +21,8 @@ serve(agent);
 EOF
 RUN bun build server.ts --target=bun --outfile=dist/server.js
 
-FROM build AS dev
-ENV PORT=8080
+FROM build AS watch
+ENV PORT=8080 ACRIS_AGENT_VERSION=watch
 EXPOSE 8080
 CMD ["bun", "--watch", "server.ts"]
 

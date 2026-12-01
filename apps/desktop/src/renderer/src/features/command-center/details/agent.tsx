@@ -76,7 +76,7 @@ function Overview({ part, data }: { part: Part; data: Live }) {
   const actions = useAgentActions(a);
   const openTrace = useOpenTrace();
   const running = a.status === "running" || a.status === "starting";
-  const watching = running && a.mode === "dev";
+  const watching = running && a.mode === "watch";
   const noDocker = a.status === "unknown";
   return (
     <>
@@ -170,7 +170,7 @@ function explain(part: Part): string | undefined {
   const a = part.agent!;
   if (a.status === "unknown") return "Start Docker to run this agent.";
   if (a.missingEnv.length) return `Add ${a.missingEnv.join(", ")} to ${a.name}/.env, then start it.`;
-  if (a.status === "running" && a.mode === "dev") return `It answers on 127.0.0.1:${a.port} and reloads on every save.`;
+  if (a.status === "running" && a.mode === "watch") return `It answers on 127.0.0.1:${a.port} and reloads on every save.`;
   if (a.status === "running") return `It answers on 127.0.0.1:${a.port}. Restart it after you change the code, or use watch mode.`;
   if (a.status === "error" || a.status === "unhealthy") return "Read the Logs tab to see why.";
   if (a.status === "stopped") return "Start it to try it. Watch mode reloads it on every save.";

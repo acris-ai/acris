@@ -1,5 +1,6 @@
 // AcrisAgent wraps the AI SDK's ToolLoopAgent with the details Acris serves: name, description, model and MCP servers.
 import { stepCountIs, ToolLoopAgent, type LanguageModel, type ToolSet } from "ai";
+import { errorMessage } from "./errors.ts";
 import type { McpServer } from "./mcp.ts";
 
 export type AcrisAgentSettings = {
@@ -59,6 +60,8 @@ export class AcrisAgent {
       stopWhen: stepCountIs(this.settings.maxSteps ?? 10),
       // functionId names the root span "invoke_agent <name>" instead of the model id.
       telemetry: { functionId: this.name },
+      // The AI SDK prints the whole error and its stack by default. One line keeps the logs readable.
+      onError: ({ error }) => console.error(`[acris] Chat failed: ${errorMessage(error)}`),
     });
   }
 }

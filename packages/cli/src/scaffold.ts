@@ -1,12 +1,10 @@
-// Creates a new agent folder from the template, for `acris new` and the desktop app's New agent dialog.
-// The first agent also gives the workspace its starting files, such as .gitignore.
+// Creates a new agent folder from the template, for `acris agent create` and the desktop app's New agent dialog.
 import { existsSync } from "node:fs";
 import { cp, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { AGENT_NAME, readAgentConfig, type LocalAgent } from "./agent-config.ts";
-import { copyIfMissing } from "./files.ts";
 import { agentPackageSpec, installDependencies } from "./install.ts";
-import { AGENT_FILES, WORKSPACE_FILES } from "./paths.ts";
+import { AGENT_FILES } from "./paths.ts";
 
 export const PROVIDERS = {
   anthropic: {
@@ -22,9 +20,10 @@ export type Provider = keyof typeof PROVIDERS;
 
 export type ScaffoldInput = { name: string; description?: string; provider?: Provider; model?: string };
 
-export async function scaffoldAgent(workspace: string, input: ScaffoldInput, onLine?: (l: string) => void): Promise<LocalAgent> {
+/** Creates the agent in `parent/<name>`. */
+export async function scaffoldAgent(parent: string, input: ScaffoldInput, onLine?: (l: string) => void): Promise<LocalAgent> {
   if (!AGENT_NAME.test(input.name)) throw new Error("Name must be lowercase letters, digits and dashes, starting with a letter.");
-  const dir = join(workspace, input.name);
+  const dir = join(parent, input.name);
   if (existsSync(dir)) throw new Error(`${dir} already exists.`);
 
   const provider = PROVIDERS[input.provider ?? "anthropic"];
@@ -40,11 +39,11 @@ export async function scaffoldAgent(workspace: string, input: ScaffoldInput, onL
     agentPackageSpec: agentPackageSpec(),
   };
 
-  await initWorkspace(workspace);
+  await mkdir(parent, { recursive: true });
   await copyTemplate(AGENT_FILES, dir, values);
   try {
     onLine?.("Installing dependencies…");
-    await installDependencies(workspace, dir, onLine);
+    await installDependencies(dir, onLine);
   } catch (error) {
     // A half-made agent would block a retry with the same name.
     await rm(dir, { recursive: true, force: true });
@@ -56,12 +55,6 @@ export async function scaffoldAgent(workspace: string, input: ScaffoldInput, onL
 /** The values go into quoted strings in agent.ts and package.json, so quotes and backslashes are removed. */
 function stripQuotes(value: string): string {
   return value.replace(/["\\]/g, "");
-}
-
-/** Adds the workspace's starting files. A file that already exists is left alone. */
-async function initWorkspace(workspace: string) {
-  await mkdir(workspace, { recursive: true });
-  for (const name of await readdir(WORKSPACE_FILES)) copyIfMissing(join(WORKSPACE_FILES, name), join(workspace, dotName(name)));
 }
 
 /** Copies a template folder, fills in {{placeholders}} and renames `_name` files to `.name`. */

@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { agentDependencies } from "./agent-config.ts";
 import { packageVersion, readTextIfExists } from "./files.ts";
+import { acrisHome } from "./home.ts";
 import { hasCommand, runOk } from "./process.ts";
 
 // This is the workspace package in the repository and the installed dependency elsewhere.
@@ -14,11 +15,18 @@ const AGENT_PACKAGE_DIR = dirname(fileURLToPath(import.meta.resolve("@acrisai/ag
 // Only a checkout of the repository has the sources. The published package has only dist/.
 const FROM_SOURCE = existsSync(join(AGENT_PACKAGE_DIR, "src"));
 
-/** The packed agent package goes here, in the workspace. The image build gets this folder as its "agent-package" context. */
-export const PACKED_AGENT_DIR = ".acris/agent-package";
+/** The packed agent package goes in this folder next to the agent folder, because package.json points there. */
+const PACKED_AGENT_DIR = ".acris/agent-package";
 const TARBALL = "acrisai-agent.tgz";
-// Agent folders sit directly in the workspace, so the path starts one level up.
+// The image puts the agent at /app/agent and this context at /app/.acris/agent-package, so the path works in both.
 const TARBALL_SPEC = `file:../${PACKED_AGENT_DIR}/${TARBALL}`;
+
+const usesPackedAgent = (agentDir: string) => agentDependencies(agentDir)["@acrisai/agent"] === TARBALL_SPEC;
+
+/** The image build's "agent-package" context: the packed sources for an agent that uses them, else an empty folder. */
+export function agentPackageContext(agentDir: string): string {
+  return usesPackedAgent(agentDir) ? join(dirname(agentDir), PACKED_AGENT_DIR) : join(acrisHome(), "empty");
+}
 
 /** The @acrisai/agent version a new agent depends on: the packed sources in the repository, npm elsewhere. */
 export function agentPackageSpec(): string {
@@ -26,12 +34,12 @@ export function agentPackageSpec(): string {
 }
 
 /** Installs the agent's dependencies, so the lockfile matches what the image installs. */
-export async function installDependencies(workspace: string, agentDir: string, onLine?: (l: string) => void) {
+export async function installDependencies(agentDir: string, onLine?: (l: string) => void) {
   // The image build always gets this folder, even when it stays empty.
-  const packDir = join(workspace, PACKED_AGENT_DIR);
+  const packDir = agentPackageContext(agentDir);
   await mkdir(packDir, { recursive: true });
   let stale = false;
-  if (agentDependencies(agentDir)["@acrisai/agent"] === TARBALL_SPEC) {
+  if (usesPackedAgent(agentDir)) {
     const integrity = await packAgentPackage(packDir);
     // A plain install keeps the lockfile's old checksum for a `file:` tarball. A changed tarball therefore needs --force.
     const lock = readTextIfExists(join(agentDir, packageManager() === "bun" ? "bun.lock" : "package-lock.json"));

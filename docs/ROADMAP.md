@@ -23,7 +23,7 @@ built and tested on Node and Bun.
 |---|---|
 | Agent package | `new AcrisAgent()` on the AI SDK 7. Every agent serves the `acris.agent/v1` HTTP contract. |
 | MCP servers | An agent connects to MCP servers directly through the AI SDK's `createMCPClient`. Each server in the `mcp` setting is an AI SDK transport, so HTTP, SSE and stdio servers work. |
-| Standalone CLI | `acris new`, `acris dev --watch`, start, stop, build, versions and rollback. The CLI drives Docker itself and needs no server. `acris.yaml` names the database and the team server. |
+| Standalone CLI | `acris agent create`, `acris agent watch`, start, stop, build, versions and rollback. The CLI drives Docker itself and needs no server. Every command works from any folder. State lives in `~/.acris`. `acris.yaml` names the database and the team server. |
 | Standalone agents | Each agent image serves the agent contract with its own HTTP server and runs anywhere Docker runs. |
 | Traces | OpenTelemetry spans from the AI SDK. Any OpenTelemetry backend can receive them. The team server keeps them too, but it runs from this repository until it is published. |
 | Clients | The `acris` CLI with `--json` on every command, a Claude Code skill, and the desktop app. The app runs the CLI's code itself and needs no server. |
@@ -34,8 +34,8 @@ built and tested on Node and Bun.
 - **No tool rules.** An agent may call every tool of its MCP servers. Nothing records the calls except its
   traces. The gateway closes this gap.
 - **MCP keys in the agent.** An agent holds the keys of its MCP servers in its `.env`.
-- **One machine.** State is in SQLite in the workspace's `.acris` folder.
-- **Local deploys only.** `acris start` runs an image on the local Docker. Pushing to a registry and
+- **One machine.** State is in SQLite in `~/.acris`.
+- **Local deploys only.** `acris agent start` runs an image on the local Docker. Pushing to a registry and
   deploying to Kubernetes or a cloud come in release 3.
 
 ### Before publishing

@@ -1,9 +1,9 @@
 // The service behind every agent command. The CLI and the desktop app both call it, so they behave the same.
 // It drives Docker directly and needs no server.
 import { userInfo } from "node:os";
-import { join } from "node:path";
+import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { readAgentConfig, readAgentEnv, setAgentVersion, type LocalAgent } from "./agent-config.ts";
+import { agentsIn, readAgentConfig, readAgentEnv, readLocalAgent, setAgentVersion, type LocalAgent } from "./agent-config.ts";
 import {
   docker,
   dockerAvailable,
@@ -15,17 +15,16 @@ import {
   requireDocker,
   type ContainerInfo,
 } from "./docker.ts";
-import { installDependencies, PACKED_AGENT_DIR } from "./install.ts";
+import { agentPackageContext, installDependencies } from "./install.ts";
 import { DOCKERFILE } from "./paths.ts";
 import { isPortFree } from "./ports.ts";
 import { scaffoldAgent, type ScaffoldInput } from "./scaffold.ts";
 import { serverConnection, traceEnv } from "./server.ts";
 import type { DeploymentRow, Store, VersionRow } from "./store.ts";
 import { bumpSemver, contentHash, gitSha } from "./versioning.ts";
-import { listAgents } from "./workspace.ts";
 
-/** A release runs a built version. A dev container runs the working copy. */
-type Mode = "release" | "dev";
+/** A release runs a built version. A watch container runs the agent folder and reloads on every save. */
+type Mode = "release" | "watch";
 
 export type AgentStatus = "stopped" | "building" | "starting" | "running" | "unhealthy" | "error" | "unknown";
 
@@ -50,28 +49,32 @@ export type Manifest = {
 export class NotFoundError extends Error {}
 export class ConflictError extends Error {}
 
-/** The environment that `acris start` deploys to. Deployments record it, so other environments can follow. */
+/** The environment that `acris agent start` deploys to. Deployments record it, so other environments can follow. */
 export const ENV = "local";
 const FIRST_PORT = 8100;
 
-const containerName = (agent: string, mode: Mode) => (mode === "dev" ? `acris-${agent}-dev` : `acris-${agent}`);
+const containerName = (agent: string, mode: Mode) => (mode === "watch" ? `acris-${agent}-watch` : `acris-${agent}`);
 const imageTag = (agent: string, version: string) => `acris/${agent}:${version}`;
 
-/** Creates, builds, runs and versions the agents of one workspace. */
+/**
+ * Creates, builds, runs and versions the agents this computer knows. Agent folders can be anywhere.
+ * The store lists them, so every command works from any folder.
+ */
 export class AgentService {
   private building = new Set<string>();
   private portQueue: Promise<unknown> = Promise.resolve();
 
   readonly store: Store;
-  readonly workspace: string;
+  /** The folder with the user's acris.yaml and, by default, the database. */
+  readonly home: string;
 
-  constructor(store: Store, workspace: string) {
+  constructor(store: Store, home: string) {
     this.store = store;
-    this.workspace = workspace;
+    this.home = home;
   }
 
   async list(): Promise<AgentView[]> {
-    const [agents, containers] = await Promise.all([listAgents(this.workspace), this.containers()]);
+    const [agents, containers] = await Promise.all([this.agents(), this.containers()]);
     return Promise.all(agents.map((a) => this.view(a, containers)));
   }
 
@@ -80,15 +83,67 @@ export class AgentService {
   }
 
   async find(name: string): Promise<LocalAgent> {
-    const agent = (await listAgents(this.workspace)).find((a) => a.name === name);
-    if (!agent) throw new NotFoundError(`Agent "${name}" not found in ${this.workspace}.`);
-    return agent;
+    const matches = (await this.agents()).filter((a) => a.name === name);
+    if (matches.length > 1) {
+      const dirs = matches.map((a) => a.dir).join(" and ");
+      throw new ConflictError(`Two folders hold an agent named "${name}": ${dirs}. Rename one of them.`);
+    }
+    if (!matches[0]) {
+      const names = await this.names();
+      const known = names.length ? `Your agents: ${names.join(", ")}.` : "There are no agents yet.";
+      throw new NotFoundError(`Agent "${name}" not found. ${known} To add a folder, run \`acris agent add <folder>\`.`);
+    }
+    return matches[0];
   }
 
-  async create(input: ScaffoldInput, onLine?: (l: string) => void): Promise<AgentView> {
-    const agent = await scaffoldAgent(this.workspace, input, onLine);
+  /** The names of the known agents, without asking Docker anything. */
+  async names(): Promise<string[]> {
+    return (await this.agents()).map((a) => a.name);
+  }
+
+  /** Creates the agent in a new subfolder of `parent` and adds it. */
+  async create(input: ScaffoldInput & { parent: string }, onLine?: (l: string) => void): Promise<AgentView> {
+    const taken = (await this.agents()).find((a) => a.name === input.name);
+    if (taken) throw new ConflictError(`An agent named "${input.name}" already exists at ${taken.dir}.`);
+    const agent = await scaffoldAgent(input.parent, input, onLine);
+    await this.store.addAgentDir(agent.dir);
     await this.port(agent);
     return this.view(agent, []);
+  }
+
+  /**
+   * Adds an agent folder, or every agent in a folder of agents, such as a cloned repository.
+   * A folder that is already known is skipped. Returns the agents that were new.
+   */
+  async add(path: string): Promise<AgentView[]> {
+    const dir = resolve(path);
+    const single = readLocalAgent(dir);
+    const found = single ? [single] : agentsIn(dir);
+    if (!found.length) throw new NotFoundError(`${dir} is not an agent, and no folder in it is one.`);
+
+    const known = await this.agents();
+    const added = found.filter((a) => !known.some((k) => k.dir === a.dir));
+    for (const agent of added) {
+      const other = known.find((k) => k.name === agent.name);
+      if (other) throw new ConflictError(`An agent named "${agent.name}" already exists at ${other.dir}. Rename one of them.`);
+    }
+    for (const agent of added) await this.store.addAgentDir(agent.dir);
+
+    const containers = await this.containers();
+    return Promise.all(added.map((a) => this.view(a, containers)));
+  }
+
+  /** Stops the agent and forgets its folder. The files, versions and images stay, so `add` brings it back. */
+  async remove(name: string) {
+    const agent = await this.find(name);
+    if (await dockerAvailable()) await removeContainers(name);
+    await this.store.removeAgentDir(agent.dir);
+  }
+
+  /** The known agents whose folders still hold them. A moved or deleted folder is left out until it is added again. */
+  private async agents(): Promise<LocalAgent[]> {
+    const agents = (await this.store.agentDirs()).map(readLocalAgent).filter((a) => a !== null);
+    return agents.sort((a, b) => a.name.localeCompare(b.name));
   }
 
   /** `bump: "auto"` bumps the patch version only when the code changed since that version was built. */
@@ -107,7 +162,7 @@ export class AgentService {
       if (await builtFromOtherCode()) {
         if (opts.bump !== "auto") {
           throw new ConflictError(
-            `Version ${semver} was already built from different code. Versions are immutable; bump it with --bump patch.`,
+            `Version ${semver} was already built from different code. Versions are immutable; bump it with \`--bump patch\`.`,
           );
         }
         while (await builtFromOtherCode()) semver = bumpSemver(semver, "patch");
@@ -151,7 +206,7 @@ export class AgentService {
     const agent = await this.find(name);
     await requireDocker();
     const tag = imageTag(name, version);
-    if (!(await imageExists(tag))) throw new NotFoundError(`Image ${tag} not found. Build it again with \`acris build\`.`);
+    if (!(await imageExists(tag))) throw new NotFoundError(`Image ${tag} not found. Build it again with \`acris agent build ${name}\`.`);
 
     const port = await this.startContainer(agent, { mode: "release", version, image: tag });
     const deployment = await this.recordDeployment(name, action, version, port);
@@ -159,18 +214,18 @@ export class AgentService {
   }
 
   /**
-   * Runs the working copy without creating a version. With `watch`, the agent folder is mounted
-   * into the container and `bun --watch` reloads on save. The CLI follows the logs and calls stop on Ctrl+C.
+   * Runs the agent folder without creating a version. The folder is mounted into the container, and
+   * `bun --watch` reloads the agent on every save. The CLI can follow the logs and stop it on Ctrl+C.
    */
-  async dev(name: string, opts: { watch?: boolean } = {}, onLine?: (l: string) => void) {
+  async watch(name: string, onLine?: (l: string) => void) {
     const agent = await this.find(name);
     await requireDocker();
-    const tag = imageTag(name, "dev");
+    const tag = imageTag(name, "watch");
     await this.install(agent, onLine);
-    await this.dockerBuild(agent, opts.watch ? "dev" : "release", ["-t", tag, "--build-arg", "AGENT_VERSION=dev"], onLine);
+    await this.dockerBuild(agent, "watch", ["-t", tag], onLine);
     // The anonymous volume keeps the image's Linux node_modules in place of the host's.
-    const mounts = opts.watch ? ["-v", `${agent.dir}:/app/agent:ro`, "-v", "/app/agent/node_modules"] : [];
-    const port = await this.startContainer(agent, { mode: "dev", version: "dev", image: tag, args: mounts });
+    const mounts = ["-v", `${agent.dir}:/app/agent:ro`, "-v", "/app/agent/node_modules"];
+    const port = await this.startContainer(agent, { mode: "watch", version: "watch", image: tag, args: mounts });
     return { port, url: `http://127.0.0.1:${port}` };
   }
 
@@ -203,7 +258,7 @@ export class AgentService {
 
   private async install(agent: LocalAgent, onLine?: (l: string) => void) {
     onLine?.("Installing dependencies…");
-    await installDependencies(this.workspace, agent.dir, onLine);
+    await installDependencies(agent.dir, onLine);
   }
 
   private recordDeployment(name: string, action: DeploymentRow["action"], version: string | null, port: number | null) {
@@ -215,8 +270,8 @@ export class AgentService {
     await removeContainers(agent.name);
     const port = await this.freePort(agent);
     const env = this.containerEnv(agent);
-    // A dev container is removed when it stops, so nothing is left after Ctrl+C.
-    const lifecycle = opts.mode === "dev" ? ["--rm", "--init"] : [];
+    // A watch container is removed when it stops, so nothing is left after Ctrl+C.
+    const lifecycle = opts.mode === "watch" ? ["--rm", "--init"] : [];
     // prettier-ignore
     await dockerOk([
       "run", "-d", ...lifecycle,
@@ -231,7 +286,7 @@ export class AgentService {
       opts.image,
     ], { env });
     await this.waitHealthy(agent.name, port, opts.mode);
-    await this.refreshManifest(agent.name);
+    await this.refreshManifest(agent, port);
     return port;
   }
 
@@ -240,7 +295,7 @@ export class AgentService {
     // prettier-ignore
     await dockerOk([
       "build", "--progress=plain", "--target", target, "-f", DOCKERFILE,
-      "--build-context", `agent-package=${join(this.workspace, PACKED_AGENT_DIR)}`,
+      "--build-context", `agent-package=${agentPackageContext(agent.dir)}`,
       "--build-arg", `AGENT_NAME=${agent.name}`,
       "--build-arg", `AGENT_DESCRIPTION=${agent.description}`,
       ...args,
@@ -258,13 +313,18 @@ export class AgentService {
     };
   }
 
-  private async refreshManifest(name: string): Promise<Manifest | null> {
-    const { url, headers } = await this.target(name);
+  /** Reads the running agent's manifest and stores it when it changed. Null when the agent does not answer. */
+  private async refreshManifest(agent: LocalAgent, port: number): Promise<Manifest | null> {
+    const key = readAgentEnv(agent.dir).ACRIS_API_KEY;
     try {
-      const res = await fetch(`${url}/v1/agent`, { headers, signal: AbortSignal.timeout(3000) });
+      const res = await fetch(`http://127.0.0.1:${port}/v1/agent`, {
+        headers: key ? { authorization: `Bearer ${key}` } : {},
+        signal: AbortSignal.timeout(1000),
+      });
       if (!res.ok) return null;
       const manifest = (await res.json()) as Manifest;
-      await this.store.set(`manifest:${name}`, manifest);
+      const stored = await this.store.get<Manifest>(`manifest:${agent.name}`);
+      if (JSON.stringify(stored) !== JSON.stringify(manifest)) await this.store.set(`manifest:${agent.name}`, manifest);
       return manifest;
     } catch {
       return null;
@@ -272,14 +332,14 @@ export class AgentService {
   }
 
   /**
-   * Env for `acris dev` and `acris start`. acris.yaml is read at each start, so a new server.url applies to the
+   * Env for `acris agent watch` and `acris agent start`. acris.yaml is read at each start, so a new server.url applies to the
    * next start. The agent's .env wins, so it can send traces elsewhere.
    */
   private containerEnv(agent: LocalAgent): Record<string, string> {
-    return { ...traceEnv(serverConnection(this.workspace)), ...readAgentEnv(agent.dir) };
+    return { ...traceEnv(serverConnection(agent.dir)), ...readAgentEnv(agent.dir) };
   }
 
-  /** The output of the agent's container, the dev one when that is running. */
+  /** The output of the agent's container, the watch one when that is running. */
   async logs(name: string, opts: { follow: boolean; tail: number }): Promise<ReadableStream<Uint8Array>> {
     await requireDocker();
     const agent = await this.get(name);
@@ -315,7 +375,7 @@ export class AgentService {
 
   /** Stores the first port that no other agent has. With `isFree`, the port must also be free on this machine. */
   private async assignPort(ports: Record<string, number>, name: string, isFree?: (port: number) => Promise<boolean>): Promise<number> {
-    const pinned = (await listAgents(this.workspace)).filter((a) => a.name !== name).map((a) => a.port);
+    const pinned = (await this.agents()).filter((a) => a.name !== name).map((a) => a.port);
     const taken = new Set([
       ...Object.entries(ports)
         .filter(([n]) => n !== name)
@@ -353,17 +413,22 @@ export class AgentService {
   }
 
   private async view(agent: LocalAgent, containers: ContainerInfo[] | null): Promise<AgentView> {
-    const c = containers?.find((x) => x.name === containerName(agent.name, "release") || x.name === containerName(agent.name, "dev"));
+    const c = containers?.find((x) => x.name === containerName(agent.name, "release") || x.name === containerName(agent.name, "watch"));
     const env = readAgentEnv(agent.dir);
+    const mode = c ? (c.labels["ai.acris.mode"] === "watch" ? "watch" : "release") : null;
+    const port = await this.port(agent);
+    // Watch mode reloads the code inside the same container, so its tools can change after any save.
+    // The desktop app polls this list, so reading the manifest here keeps the app current.
+    const live = c?.state === "running" && mode === "watch" ? await this.refreshManifest(agent, port) : null;
     return {
       ...agent,
       status: this.building.has(agent.name) ? "building" : containers === null ? "unknown" : statusOf(c),
       statusText: c?.status ?? null,
-      mode: c ? (c.labels["ai.acris.mode"] === "dev" ? "dev" : "release") : null,
-      runningVersion: c && c.state === "running" ? (c.labels["ai.acris.version"] ?? "dev") : null,
-      port: await this.port(agent),
+      mode,
+      runningVersion: c && c.state === "running" ? (c.labels["ai.acris.version"] ?? "watch") : null,
+      port,
       missingEnv: agent.env.filter((k) => !env[k]),
-      manifest: (await this.store.get<Manifest>(`manifest:${agent.name}`)) ?? null,
+      manifest: live ?? (await this.store.get<Manifest>(`manifest:${agent.name}`)) ?? null,
     };
   }
 }
@@ -371,7 +436,7 @@ export class AgentService {
 /** Removes the agent's container in either mode, because only one of them exists at a time. */
 async function removeContainers(agent: string) {
   await removeContainer(containerName(agent, "release"));
-  await removeContainer(containerName(agent, "dev"));
+  await removeContainer(containerName(agent, "watch"));
 }
 
 function setSemver(dir: string, version: string, onLine?: (l: string) => void) {

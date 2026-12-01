@@ -5,11 +5,12 @@ window.addEventListener("DOMContentLoaded", () => {
   document.documentElement.classList.add("electron", process.platform === "darwin" ? "mac" : "other");
 });
 
-// The window's calls into the main process. Agent and workspace work goes through acris://local, which that process answers too.
+// The window's calls into the main process. Agent work goes through acris://local, which that process answers too.
 const bridge = {
   platform: process.platform,
-  workspace: (): Promise<string | null> => ipcRenderer.invoke("acris:workspace"),
-  setWorkspace: (path: string): Promise<string> => ipcRenderer.invoke("acris:set-workspace", path),
+  /** Where the New agent dialog creates agents. */
+  agentsFolder: (): Promise<string> => ipcRenderer.invoke("acris:agents-folder"),
+  setAgentsFolder: (path: string): Promise<string> => ipcRenderer.invoke("acris:set-agents-folder", path),
   pickFolder: (): Promise<string | null> => ipcRenderer.invoke("acris:pick-folder"),
   openPath: (path: string): Promise<string> => ipcRenderer.invoke("acris:open-path", path),
   openInEditor: (path: string): Promise<boolean> => ipcRenderer.invoke("acris:open-in-editor", path),

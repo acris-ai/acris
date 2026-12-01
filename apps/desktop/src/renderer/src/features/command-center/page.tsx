@@ -1,5 +1,5 @@
 /**
- * The command center on real data. It shows what runs for this workspace: the agents in Docker, the model
+ * The command center on real data. It shows what runs on this computer: the agents in Docker, the model
  * providers they call, and the team's Acris server when one is set.
  * Every part is found through GET /api/infra, which `acris status` prints too.
  * The canvas shows how the parts connect. The board shows the state of each part.
@@ -23,7 +23,7 @@ import type { Mode } from "./ui";
 
 const DEMO_KEY = "acris.command-center.demo";
 
-/** The command center. It shows this workspace, or the demo platform while the demo switch is on. */
+/** The command center. It shows this computer's agents, or the demo platform while the demo switch is on. */
 export function CommandCenterPage({ view }: { view: Mode }) {
   const navigate = useNavigate();
   const [demo, setDemo] = useState(() => readFlag(DEMO_KEY));

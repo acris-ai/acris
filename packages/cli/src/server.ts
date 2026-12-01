@@ -1,14 +1,14 @@
 // The team's Acris server is optional. Without it, agents build and run as usual and send no traces.
-import { readConfig } from "./config.ts";
+import { serverConfig } from "./config.ts";
 
 export type ServerConnection = { url: string; token: string | null };
 
 /**
- * The server this workspace uses: ACRIS_SERVER_URL, then server.url in acris.yaml. Null when neither is set.
- * The token comes only from ACRIS_SERVER_TOKEN, so it never lands in a file the team shares.
+ * The server for work that starts in this folder: ACRIS_SERVER_URL, then the nearest acris.yaml, then the
+ * user's. Null when none is set. The token comes only from ACRIS_SERVER_TOKEN, so it never lands in a shared file.
  */
-export function serverConnection(workspace: string): ServerConnection | null {
-  const url = process.env.ACRIS_SERVER_URL || readConfig(workspace).server?.url;
+export function serverConnection(from: string): ServerConnection | null {
+  const url = process.env.ACRIS_SERVER_URL || serverConfig(from)?.url;
   if (!url) return null;
   return { url: url.replace(/\/+$/, ""), token: process.env.ACRIS_SERVER_TOKEN || null };
 }
