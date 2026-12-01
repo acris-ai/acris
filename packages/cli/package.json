@@ -1,6 +1,6 @@
 {
   "name": "@acrisai/cli",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "The acris command: create, build, run, version and deploy AI SDK agents. It needs Docker, not a server.",
   "license": "Apache-2.0",
   "repository": {
@@ -46,7 +46,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@acrisai/agent": "0.1.1",
+    "@acrisai/agent": "0.2.0",
     "commander": "^15.1.0",
     "yaml": "^2.9.1"
   },

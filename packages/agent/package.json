@@ -1,6 +1,6 @@
 {
   "name": "@acrisai/agent",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Serve an AI SDK agent and its tools over the Acris agent contract.",
   "license": "Apache-2.0",
   "repository": {
